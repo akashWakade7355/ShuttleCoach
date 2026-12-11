@@ -1,3 +1,4 @@
+import { knownCount, sessionDate } from '@/features/history/calendar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -46,21 +47,23 @@ function CompletionHero({ record, reduced }: { record: SessionRecord; reduced: b
 }
 
 function KeyMetrics({ record }: { record: SessionRecord }) {
-  const progress = percent(record.timedReps, record.plan.reps);
+  const reps = knownCount(record.timedReps);
+  const seconds = knownCount(record.seconds);
+  const progress = percent(reps ?? 0, record.plan.reps);
   return (
     <View style={styles.metrics}>
       <Panel style={styles.metric}>
-        <Copy variant="title" style={styles.metricValue}>{record.timedReps}/{record.plan.reps}</Copy>
+        <Copy variant="title" style={styles.metricValue}>{reps ?? '—'}/{record.plan.reps}</Copy>
         <Copy variant="small" color={colors.muted}>App-timed repetitions</Copy>
         <View accessibilityRole="progressbar" accessibilityLabel="App-timed repetitions"
-          aria-valuemin={0} aria-valuemax={record.plan.reps} aria-valuenow={Math.min(record.timedReps, record.plan.reps)}
+          aria-valuemin={0} aria-valuemax={record.plan.reps} aria-valuenow={reps === undefined ? undefined : Math.min(reps, record.plan.reps)}
           style={styles.progress}>
           <View style={[styles.progressFill, { width: `${progress}%` }]} />
         </View>
       </Panel>
       <Panel style={styles.metric}>
         <View style={styles.timerTop}>
-          <Copy variant="title" style={styles.metricValue}>{clockText(record.seconds)}</Copy>
+          <Copy variant="title" style={styles.metricValue}>{seconds === undefined ? '—' : clockText(seconds)}</Copy>
           <Icon name="clock" size={19} color={colors.spruce} />
         </View>
         <Copy variant="small" color={colors.muted}>Total session time</Copy>
@@ -71,10 +74,11 @@ function KeyMetrics({ record }: { record: SessionRecord }) {
 
 type ChartKey = 'time' | 'shots';
 
-export function Debrief({ record, onTrain, onHome, onHistory, backToHistory }: {
+export function Debrief({ record, onTrain, onHome, onHistory, backToHistory, onLesson }: {
   record: SessionRecord; onTrain: () => void; onHome: () => void;
-  onHistory?: () => void; backToHistory?: () => void;
+  onHistory?: () => void; backToHistory?: () => void; onLesson?: () => void;
 }) {
+  const savedDate = sessionDate(record);
   const { preferences, records, setPace } = useJournal();
   const pace = records.find(({ id }) => id === record.id)?.pace;
   const [planOpen, setPlanOpen] = useState(false);
@@ -116,13 +120,13 @@ export function Debrief({ record, onTrain, onHome, onHistory, backToHistory }: {
   }
 
   return (
-    <Page footer={<Button label="Train again" icon="arrow" onPress={onTrain} />}
+    <Page footer={<Button label={onLesson ? "Return to lesson" : "Train again"} icon="arrow" onPress={onLesson ?? onTrain} />}
       scrollProps={{ onLayout: measureViewport, onScroll: scroll, scrollEventThrottle: 32 }}>
       {backToHistory && (
         <View style={styles.historyHeader}>
           <IconButton label="Back to history" icon="back" onPress={backToHistory} />
           <Copy variant="small" color={colors.muted}>
-            {new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(record.date))}
+            {savedDate ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(savedDate) : 'Date unavailable'}
           </Copy>
         </View>
       )}
@@ -172,6 +176,7 @@ export function Debrief({ record, onTrain, onHome, onHistory, backToHistory }: {
             )}
           </Panel>
         )}
+        {onLesson && <Button label="Train again" secondary onPress={onTrain} />}
         {onHistory && <Button label="View session history" secondary icon="chevron" onPress={onHistory} />}
         <Button label="Back to home" secondary onPress={onHome} />
       </View>

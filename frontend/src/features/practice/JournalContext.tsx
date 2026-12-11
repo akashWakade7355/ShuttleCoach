@@ -17,6 +17,7 @@ const empty: Journal = { preferences: defaults, records: [] };
 type JournalContextValue = Journal & {
   loaded: boolean;
   storageError: boolean;
+  retryStorage: () => void;
   setPreference: <K extends keyof Preferences>(key: K, value: Preferences[K]) => void;
   saveRecord: (record: SessionRecord) => void;
   setPace: (id: string, pace: PaceFeedback | undefined) => void;
@@ -28,18 +29,26 @@ export function JournalProvider({ children }: { children: ReactNode }) {
   const [journal, setJournal] = useState(empty);
   const [loaded, setLoaded] = useState(false);
   const [storageError, setStorageError] = useState(false);
-  const canWrite = useRef(true);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const canWrite = useRef(false);
   const writes = useRef(Promise.resolve());
 
   useEffect(() => {
     let mounted = true;
-    AsyncStorage.getItem(key).then((raw) => {
-      if (!mounted || !raw) return;
+    writes.current.then(() => AsyncStorage.getItem(key)).then((raw) => {
+      if (!mounted) return;
+      if (raw === null) {
+        canWrite.current = true;
+        setStorageError(false);
+        return;
+      }
       const saved = JSON.parse(raw) as Journal;
-      if (!saved || typeof saved.preferences !== 'object' || !Array.isArray(saved.records) ||
-          saved.records.some((record) => !record?.id || !Number.isFinite(Date.parse(record.date)) || !Array.isArray(record.plan?.shots))) {
+      if (!saved || !saved.preferences || typeof saved.preferences !== 'object' || !Array.isArray(saved.records) ||
+          saved.records.some((record) => !record?.id || !Array.isArray(record.plan?.shots))) {
         throw new Error('Invalid session journal');
       }
+      canWrite.current = true;
+      setStorageError(false);
       setJournal((current) => ({
         preferences: current.preferences === defaults ? { ...defaults, ...saved.preferences } : current.preferences,
         records: [...current.records, ...saved.records.filter((record) => !current.records.some(({ id }) => id === record.id))],
@@ -51,7 +60,7 @@ export function JournalProvider({ children }: { children: ReactNode }) {
       if (mounted) setLoaded(true);
     });
     return () => { mounted = false; };
-  }, []);
+  }, [loadAttempt]);
 
   useEffect(() => {
     if (!loaded || !canWrite.current) return;
@@ -59,6 +68,12 @@ export function JournalProvider({ children }: { children: ReactNode }) {
     writes.current = writes.current.then(() => AsyncStorage.setItem(key, snapshot))
       .then(() => setStorageError(false)).catch(() => setStorageError(true));
   }, [journal, loaded]);
+
+  const retryStorage = useCallback(() => {
+    canWrite.current = false;
+    setLoaded(false);
+    setLoadAttempt((attempt) => attempt + 1);
+  }, []);
 
   const setPreference = useCallback(<K extends keyof Preferences,>(name: K, value: Preferences[K]) => {
     setJournal((current) => ({ ...current, preferences: { ...current.preferences, [name]: value } }));
@@ -76,8 +91,8 @@ export function JournalProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
-  const value = useMemo(() => ({ ...journal, loaded, storageError, setPreference, saveRecord, setPace }),
-    [journal, loaded, storageError, setPreference, saveRecord, setPace]);
+  const value = useMemo(() => ({ ...journal, loaded, storageError, retryStorage, setPreference, saveRecord, setPace }),
+    [journal, loaded, storageError, retryStorage, setPreference, saveRecord, setPace]);
 
   return <JournalContext.Provider value={value}>{children}</JournalContext.Provider>;
 }

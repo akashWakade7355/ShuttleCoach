@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useReducer, useState } from 'react';
 import { AccessibilityInfo, AppState, BackHandler } from 'react-native';
+import { useLearning } from '@/features/learning/LearningContext';
+import { lessonById, type Lesson } from '@/features/learning/curriculum';
+import { lessonStatus, progressFor } from '@/features/learning/progression';
 import { router, useFocusEffect, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
 import { cue, primeAudio, stopSpeech } from '@/features/practice/audio';
 import { advance, clockReducer, toRecord } from '@/features/practice/clock';
@@ -8,18 +11,35 @@ import { Live } from '@/features/practice/Live';
 import { initialPlan, makeCues, movementName, targetName, type PracticePlan, type SessionRecord } from '@/features/practice/model';
 import { Setup, setupStepCount } from '@/features/practice/Setup';
 
-import { Copy, Page } from '@/components/journal/Primitives';
+import { colors } from '@/components/journal/tokens';
+import { Button, Copy, IconButton, Intro, Page, Panel } from '@/components/journal/Primitives';
 import { Debrief } from '@/features/practice/debrief/Debrief';
 
 export default function PracticeScreen() {
-  const { repeat } = useLocalSearchParams<{ repeat?: string }>();
+  const { repeat, guided } = useLocalSearchParams<{ repeat?: string; guided?: string }>();
   const { loaded, records } = useJournal();
+  if (guided) return <GuidedPractice id={guided} />;
   if (repeat && !loaded) return <Page><Copy>Loading practice settings…</Copy></Page>;
   const seed = records.find(({ id }) => id === repeat)?.plan ?? initialPlan;
   return <PracticeFlow key={repeat ?? 'new'} seed={seed} />;
 }
 
-function PracticeFlow({ seed }: { seed: PracticePlan }) {
+function GuidedPractice({ id }: { id: string }) {
+  const { progress, loading, error } = useLearning();
+  const lesson = Object.hasOwn(lessonById, id) ? lessonById[id] : undefined;
+  const plan = lesson?.content?.exercise?.plan;
+  if (loading) return <Page><Copy>Loading guided drill…</Copy></Page>;
+  const status = lesson && lessonStatus(lesson, progress, lessonById);
+  const reviewed = lesson && progressFor(progress, lesson)?.reviewed;
+  if (!lesson || !plan || error === 'read' || status === 'locked' || status === 'coming-soon' ||
+    reviewed === undefined || reviewed < (lesson.content?.blocks.length ?? 0)) {
+    return <Page><Intro title="Guided drill unavailable" subtitle="Open the lesson and finish reading to start its guided drill." />
+      <Button label="Back to journey" onPress={() => router.replace('/training-hub')} /></Page>;
+  }
+  return <PracticeFlow key={id} seed={plan} guided={lesson} />;
+}
+
+function PracticeFlow({ seed, guided }: { seed: PracticePlan; guided?: Lesson }) {
   const navigation = useNavigation();
   const { preferences, saveRecord } = useJournal();
   const [step, setStep] = useState(1);
@@ -33,7 +53,11 @@ function PracticeFlow({ seed }: { seed: PracticePlan }) {
   const muted = audioOverride === null ? !preferences.cadence && !preferences.voice : !audioOverride;
   const voice = !muted && (preferences.voice || (!preferences.cadence && audioOverride === true));
   const cadence = !muted && preferences.cadence;
-  const completeRecord = session?.phase === 'complete' ? toRecord(session) : null;
+  const asRecord = useCallback((value: Parameters<typeof toRecord>[0]): SessionRecord => {
+    const record = toRecord(value);
+    return guided ? { ...record, learning: { lessonId: guided.id, version: guided.version } } : record;
+  }, [guided]);
+  const completeRecord = session?.phase === 'complete' ? asRecord(session) : null;
   const phase = session?.phase;
   const paused = session?.paused;
   const rep = session?.rep ?? 0;
@@ -92,12 +116,12 @@ function PracticeFlow({ seed }: { seed: PracticePlan }) {
   }, [phase, sessionId, rep, paused]);
 
   useEffect(() => {
-    if (session?.phase === 'complete') saveRecord(toRecord(session));
-  }, [session, saveRecord]);
+    if (session?.phase === 'complete') saveRecord(asRecord(session));
+  }, [session, saveRecord, asRecord]);
 
   const stop = () => {
     if (session && session.phase !== 'ready') {
-      const record = toRecord(session.paused ? session : advance(session, performance.now()));
+      const record = asRecord(session.paused ? session : advance(session, performance.now()));
       saveRecord(record);
       setStoppedRecord(record);
     }
@@ -128,9 +152,9 @@ function PracticeFlow({ seed }: { seed: PracticePlan }) {
     } else if (navigation.canGoBack()) {
       navigation.goBack();
     } else {
-      router.replace('/');
+      router.replace(guided ? '/training-hub' : '/');
     }
-  }, [phase, step, requestStop, navigation, stoppedRecord]);
+  }, [phase, step, requestStop, navigation, stoppedRecord, guided]);
 
   usePreventRemove((phase === 'ready' || phase === 'active' || phase === 'recovery' || (step > 1 && !phase && !stoppedRecord)), () => {
     back();
@@ -145,7 +169,7 @@ function PracticeFlow({ seed }: { seed: PracticePlan }) {
   }, [back]));
 
   const next = () => {
-    if (step < setupStepCount) {
+    if (!guided && step < setupStepCount) {
       setStep(step + 1);
       return;
     }
@@ -159,6 +183,10 @@ function PracticeFlow({ seed }: { seed: PracticePlan }) {
   const summary = stoppedRecord ?? completeRecord;
   if (summary) {
     return <Debrief key={summary.id} record={summary} onHome={() => router.replace('/')} onHistory={() => router.replace('/history')}
+      onLesson={guided ? () => {
+        if (router.canGoBack()) router.back();
+        else router.replace({ pathname: '/learning-lesson', params: { id: guided.id } });
+      } : undefined}
       onTrain={() => {
         setPlan(summary.plan);
         setStep(1);
@@ -177,6 +205,21 @@ function PracticeFlow({ seed }: { seed: PracticePlan }) {
     return <Live session={session} muted={muted} onMute={toggleAudio} onPause={paused ? resume : pause}
       onStopRequest={requestStop} onStop={stop} confirmation={confirmStop} onDismiss={closeConfirmation}
       reduced={systemReduced || preferences.reduceMotion} />;
+  }
+  if (guided) {
+    return (
+      <Page footer={<Button label="Start practice" icon="play" onPress={next} />}>
+        <IconButton label="Back to lesson" icon="back" onPress={back} />
+        <Intro title="Guided shadow practice" eyebrow="FROM YOUR LEARNING JOURNEY" subtitle={guided.title} />
+        <Panel>
+          <Copy variant="card">{plan.reps} repetitions</Copy>
+          <Copy>{plan.ready}s ready · {plan.active}s per repetition · {plan.rest}s recovery</Copy>
+          <Copy>Movement · {plan.players.map(movementName).join(', ')}</Copy>
+          <Copy color={colors.muted}>{guided.content?.exercise?.instruction}</Copy>
+          <Button label={muted ? 'Enable session audio' : 'Mute session audio'} icon={muted ? 'muted' : 'sound'} secondary onPress={toggleAudio} />
+        </Panel>
+      </Page>
+    );
   }
   return <Setup step={step} plan={plan} onChange={(patch) => setPlan((current) => ({ ...current, ...patch }))}
     onBack={back}
