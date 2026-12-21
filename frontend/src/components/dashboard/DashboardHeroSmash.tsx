@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import {
   View,
   Text,
@@ -15,13 +15,13 @@ export interface DashboardHeroSmashProps {
 
 export function DashboardHeroSmash({ onLayout }: DashboardHeroSmashProps) {
   // Floating breathing animation for athlete
-  const floatAnim = useRef(new Animated.Value(0)).current;
+  const [floatAnim] = React.useState(() => new Animated.Value(0));
 
   // Pulsing energy glow on neon ribbons
-  const glowAnim = useRef(new Animated.Value(0)).current;
+  const [glowAnim] = React.useState(() => new Animated.Value(0));
 
   // Background silhouette drift
-  const driftAnim = useRef(new Animated.Value(0)).current;
+  const [driftAnim] = React.useState(() => new Animated.Value(0));
 
   useEffect(() => {
     // 1. Floating athlete breathing
@@ -57,7 +57,7 @@ export function DashboardHeroSmash({ onLayout }: DashboardHeroSmashProps) {
       glowLoop.stop();
       driftLoop.stop();
     };
-  }, []);
+  }, [floatAnim, glowAnim, driftAnim]);
 
   const athleteTranslateY = floatAnim.interpolate({
     inputRange: [0, 1],

@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React from 'react';
 import {
   View,
   Text,
@@ -19,10 +19,10 @@ export function DashboardTopBar({ onLayout }: DashboardTopBarProps) {
   const router = useRouter();
 
   // Bell Jiggle Animation
-  const bellRotate = useRef(new Animated.Value(0)).current;
+  const [bellRotate] = React.useState(() => new Animated.Value(0));
 
   // Profile Scale Animation
-  const profileScale = useRef(new Animated.Value(1)).current;
+  const [profileScale] = React.useState(() => new Animated.Value(1));
 
   const handleBellPress = () => {
     Animated.sequence([

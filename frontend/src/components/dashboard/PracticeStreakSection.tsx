@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -29,10 +29,10 @@ export function PracticeStreakSection() {
   const [selectedDay, setSelectedDay] = useState<string>('sat');
 
   // Animated bar heights for entry
-  const animProgress = useRef(new Animated.Value(0)).current;
+  const [animProgress] = React.useState(() => new Animated.Value(0));
 
   // Floating bounce animation for 24 min badge
-  const badgeFloat = useRef(new Animated.Value(0)).current;
+  const [badgeFloat] = React.useState(() => new Animated.Value(0));
 
   useEffect(() => {
     // 1. Staggered bar entry animation
@@ -55,7 +55,7 @@ export function PracticeStreakSection() {
     return () => {
       badgeLoop.stop();
     };
-  }, []);
+  }, [animProgress, badgeFloat]);
 
   const badgeTranslateY = badgeFloat.interpolate({
     inputRange: [0, 1],

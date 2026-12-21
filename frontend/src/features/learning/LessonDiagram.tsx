@@ -36,7 +36,7 @@ export function LessonDiagram({ kind }: { kind: Demonstration }) {
       <View style={styles.group}>
         <View accessible accessibilityLabel="Racket diagram. The string bed is inside the head, above the shaft and handle." style={styles.diagram}>
           <Svg aria-hidden viewBox="0 0 240 130" width="100%" height={142}>
-            <Ellipse cx={88} cy={45} rx={26} ry={34} fill="#BDEAD8" stroke={colors.courtFar} strokeWidth={4} />
+            <Ellipse cx={88} cy={45} rx={26} ry={34} fill="#ECF7AC" stroke={colors.courtFar} strokeWidth={4} />
             <Path d="M71 27h34M65 38h46M65 50h46M70 61h36M78 18v53M88 13v63M98 18v53"
               fill="none" stroke={colors.courtFar} strokeWidth={1} />
             <Line x1={88} x2={88} y1={79} y2={102} stroke={colors.live} strokeWidth={4} />
@@ -71,5 +71,5 @@ export function LessonDiagram({ kind }: { kind: Demonstration }) {
 
 const useStyles = createThemeStyles((colors) => StyleSheet.create({
   group: { gap: 6 },
-  diagram: { borderRadius: 14, backgroundColor: colors.isDark ? colors.paper : '#E1F3E8', overflow: 'hidden' },
+  diagram: { borderRadius: 14, backgroundColor: colors.selected, overflow: 'hidden' },
 }));

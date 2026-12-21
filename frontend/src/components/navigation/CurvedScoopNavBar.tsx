@@ -68,11 +68,11 @@ export function CurvedScoopNavBar({
   const tabWidth = containerWidth / NAV_TABS.length;
 
   // Animation values
-  const translateXAnim = useRef(new Animated.Value(activeIndex * tabWidth + tabWidth / 2)).current;
-  const bubbleScaleX = useRef(new Animated.Value(1)).current;
-  const bubbleScaleY = useRef(new Animated.Value(1)).current;
-  const iconScale = useRef(new Animated.Value(1)).current;
-  const iconOpacity = useRef(new Animated.Value(1)).current;
+  const [translateXAnim] = React.useState(() => new Animated.Value(activeIndex * tabWidth + tabWidth / 2));
+  const [bubbleScaleX] = React.useState(() => new Animated.Value(1));
+  const [bubbleScaleY] = React.useState(() => new Animated.Value(1));
+  const [iconScale] = React.useState(() => new Animated.Value(1));
+  const [iconOpacity] = React.useState(() => new Animated.Value(1));
   const prevActiveIndexRef = useRef(activeIndex);
 
   const handleLayout = (e: LayoutChangeEvent) => {

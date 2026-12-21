@@ -43,13 +43,13 @@ export default function WelcomeRoute() {
   useEffect(() => () => position.stopAnimation(), [position]);
 
   return (
-    <Page dark footer={<Button label="Get started" icon="arrow" onPress={() => {
+    <Page dark footer={<Button dark label="Get started" icon="arrow" onPress={() => {
       if (router.canGoBack()) router.dismissTo('/');
       else router.replace('/');
     }} />}>
       <View style={styles.header}>
         <Copy variant="label" color={colors.accent}>REPPOP</Copy>
-        <Copy variant="hero" color={colors.canvas} heading>Every rally starts here.</Copy>
+        <Copy variant="hero" color={colors.onDark} heading>Every rally starts here.</Copy>
         <Copy color={colors.liveMuted}>Warm up with the shuttle or head straight to practice.</Copy>
       </View>
       <View style={styles.play}>

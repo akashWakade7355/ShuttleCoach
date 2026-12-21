@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -12,16 +12,10 @@ export function BuiltForAlexRating() {
   const [hasRated, setHasRated] = useState<boolean>(false);
 
   // Star scale animated values
-  const starScales = [
-    useRef(new Animated.Value(1)).current,
-    useRef(new Animated.Value(1)).current,
-    useRef(new Animated.Value(1)).current,
-    useRef(new Animated.Value(1)).current,
-    useRef(new Animated.Value(1)).current,
-  ];
+  const [starScales] = useState(() => Array.from({ length: 5 }, () => new Animated.Value(1)));
 
   // Thank you toast animation
-  const toastAnim = useRef(new Animated.Value(0)).current;
+  const [toastAnim] = React.useState(() => new Animated.Value(0));
 
   const handleStarPress = (index: number) => {
     const newRating = index + 1;

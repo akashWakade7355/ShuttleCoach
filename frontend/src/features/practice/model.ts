@@ -23,6 +23,7 @@ export const shots = [
 export type Shot = (typeof shots)[number]['id'];
 
 export type PracticePlan = {
+  quick?: { name: string; cycle: DrillCue[]; shuffle: boolean };
   level?: keyof typeof legacyLevels;
   players: number[];
   opponents: number[];
@@ -57,6 +58,7 @@ export type SessionRecord = {
 };
 
 export function practiceName(plan: PracticePlan) {
+  if (plan.quick) return plan.quick.name;
   const level = plan.level && legacyLevels[plan.level];
   return level ? `${level} shadow practice` : 'Shadow practice';
 }
@@ -82,6 +84,24 @@ export function clockText(seconds: number) {
 }
 
 export function makeCues(plan: PracticePlan): DrillCue[] {
+  if (plan.quick?.cycle.length) {
+    const { cycle, shuffle } = plan.quick;
+    const cues: DrillCue[] = [];
+    while (cues.length < plan.reps) {
+      const round = [...cycle];
+      if (shuffle) {
+        for (let i = round.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [round[i], round[j]] = [round[j], round[i]];
+        }
+        if (round.length > 1 && round[0].player === cues.at(-1)?.player) {
+          [round[0], round[1]] = [round[1], round[0]];
+        }
+      }
+      cues.push(...round);
+    }
+    return cues.slice(0, plan.reps);
+  }
   const randomItem = <T,>(items: T[]) => items[Math.floor(Math.random() * items.length)];
   const pool = plan.shots.flatMap((shot) => {
     const players = shot === 'Drive' ? plan.players.filter((id) => id === 3 || id === 4) : plan.players;

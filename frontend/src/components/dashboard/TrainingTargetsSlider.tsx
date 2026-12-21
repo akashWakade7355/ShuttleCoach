@@ -1,20 +1,19 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
   Animated,
-  PanResponder,
   LayoutChangeEvent,
 } from 'react-native';
 
 export function TrainingTargetsSlider() {
-  const [trackWidth, setTrackWidth] = useState(300);
+  const [, setTrackWidth] = useState(300);
   // Default 71% progress (32 of 45 mins)
-  const [progressPercent, setProgressPercent] = useState(71);
+  const progressPercent = 71;
 
-  const thumbScale = useRef(new Animated.Value(1)).current;
+  const [thumbScale] = React.useState(() => new Animated.Value(1));
 
   const handleLayout = (e: LayoutChangeEvent) => {
     const width = e.nativeEvent.layout.width;

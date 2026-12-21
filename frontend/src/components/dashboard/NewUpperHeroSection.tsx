@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,7 +9,6 @@ import {
   LayoutChangeEvent,
 } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { BellIcon } from './DashboardIcons';
 
 interface NewUpperHeroSectionProps {
@@ -34,17 +33,14 @@ export function NewUpperHeroSection({
   onAvatarPress,
 }: NewUpperHeroSectionProps) {
   // Flame breathing / flickering animation
-  const flameScale = useRef(new Animated.Value(1)).current;
-  const flameRotate = useRef(new Animated.Value(0)).current;
+  const [flameScale] = React.useState(() => new Animated.Value(1));
+  const [flameRotate] = React.useState(() => new Animated.Value(0));
 
   // Greeting glow pulse animation
-  const glowOpacity = useRef(new Animated.Value(0.4)).current;
+  const [glowOpacity] = React.useState(() => new Animated.Value(0.4));
 
   // Chart entrance bars animation
-  const barsAnim = useRef(new Animated.Value(0)).current;
-
-  // Notification badge pulse
-  const bellRingAnim = useRef(new Animated.Value(1)).current;
+  const [barsAnim] = React.useState(() => new Animated.Value(0));
 
   useEffect(() => {
     // 1. Flame breathing loop
@@ -101,11 +97,6 @@ export function NewUpperHeroSection({
       useNativeDriver: false,
     }).start();
   }, [flameScale, flameRotate, glowOpacity, barsAnim]);
-
-  const flameRotationStr = flameRotate.interpolate({
-    inputRange: [-1, 0, 1],
-    outputRange: ['-6deg', '0deg', '6deg'],
-  });
 
   return (
     <View style={styles.heroSurface} onLayout={onLayout}>

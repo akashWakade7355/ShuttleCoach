@@ -3,12 +3,9 @@ import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Path } from 'react-native-svg';
 import { Button, Copy, Tap } from '@/components/journal/Primitives';
-import { Icon } from '@/components/journal/Icon';
 import { useColors, createThemeStyles } from '@/components/journal/tokens';
-import { durationLabel } from '@/features/history/calendar';
+import { passMetrics } from '@/features/profile/passMetrics';
 import { GlassSurface, JournalCanvas, journalLayout } from '@/features/history/JournalSurfaces';
 import { worlds } from '@/features/learning/curriculum';
 import { useJourneyMotion } from '@/features/learning/useJourneyMotion';
@@ -17,8 +14,8 @@ import { Reveal } from '@/features/practice/debrief/Reveal';
 import { achievementKey } from '@/features/profile/achievements';
 import { BadgePreview } from '@/features/profile/AchievementCollection';
 import { EditIdentity } from '@/features/profile/EditIdentity';
-import type { Identity } from '@/features/profile/identity';
-import { PassportIcon, ProfileAvatar, ProgressMeter } from '@/features/profile/PassportVisuals';
+import { AthletePass } from '@/features/profile/AthletePass';
+import { PassportIcon, ProgressMeter } from '@/features/profile/PassportVisuals';
 import { usePassport } from '@/features/profile/usePassport';
 import { usePassportProgress } from '@/features/profile/usePassportProgress';
 
@@ -56,9 +53,10 @@ export default function ProfileScreen() {
             <Copy variant="label" color={colors.spruce} style={styles.eyebrow}>THE ATHLETE IN YOU</Copy>
             <Copy variant="title" heading>Profile</Copy>
           </View>
+          <Tap onPress={() => router.push('/login')} style={styles.login}><Copy variant="button">Log in</Copy></Tap>
           <Tap onPress={settings} accessibilityLabel="Open settings" style={styles.gear}><PassportIcon mark="gear" size={24} /></Tap>
         </View>
-        <IdentityCard identity={passport.identity} editable={loaded && error !== 'read'} learning={learningReady ? data.journey.world.title : undefined}
+        <AthletePass training={practiceReady ? data.training.lifetime : journal.loaded ? null : undefined} reduced={reduced || editing} identity={passport.identity} editable={loaded && error !== 'read'} learning={learningReady ? data.journey.world.title : undefined}
           openEdit={() => setEditing(true)} />
         {error && (
           <GlassSurface style={journalLayout.stack}>
@@ -109,35 +107,6 @@ export default function ProfileScreen() {
   );
 }
 
-function IdentityCard({ identity, editable, learning, openEdit }: { identity: Identity; editable: boolean; learning?: string; openEdit: () => void }) {
-  const colors = useColors();
-  const styles = useStyles();
-  return (
-    <View style={styles.identity}>
-      <LinearGradient colors={['#0B4147', colors.live, '#0D4F48']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-        style={StyleSheet.absoluteFill} pointerEvents="none" />
-      <Svg width={230} height={178} viewBox="0 0 230 178" aria-hidden pointerEvents="none" style={styles.courtArt}>
-        <Path d="M8 119 133 54l89 45-124 65zM22 126 147 61M84 156l125-64M69 87l89 45M100 70l89 45M38 103l89 45M52 141l55-29m31-16 41-22"
-          fill="none" stroke={colors.liveMuted} strokeWidth={1.5} opacity={0.44} />
-        <Path d="M67 74 158 121v16L67 91z" fill="#6EFFCB" fillOpacity={0.12} stroke={colors.liveMuted} strokeWidth={1.5} />
-      </Svg>
-      <View style={styles.identityRow}>
-        <ProfileAvatar identity={identity} />
-        <View style={styles.identityCopy}>
-          <Copy variant="label" color={colors.accent} style={styles.eyebrow}>ATHLETE PASSPORT</Copy>
-          <Copy variant="section" heading color={colors.onDark} style={styles.name}>{identity.name || 'Your athlete profile'}</Copy>
-          <Copy variant="small" color={colors.liveMuted}>{identity.experience ? `${identity.experience} · Self-reported` : 'Badminton learner'}</Copy>
-        </View>
-      </View>
-      <View style={styles.identityBottom}>
-        {learning && <View style={styles.worldTag}><Icon name="training" size={15} color={colors.liveMuted} />
-          <Copy variant="small" color={colors.liveMuted} style={styles.flex}>{learning}</Copy></View>}
-        <Button label={identity.name ? 'Edit profile' : 'Set up profile'} secondary dark icon="chevron" onPress={openEdit} disabled={!editable} />
-      </View>
-    </View>
-  );
-}
-
 function TrainingStats({ training }: { training: ReturnType<typeof usePassportProgress>['training']['lifetime'] }) {
   const colors = useColors();
   const styles = useStyles();
@@ -150,12 +119,7 @@ function TrainingStats({ training }: { training: ReturnType<typeof usePassportPr
       </GlassSurface>
     );
   }
-  const metrics = [
-    { label: 'Training days', value: training.undated === training.sessions ? '—' : training.days.toLocaleString(), mark: 'calendar' },
-    { label: 'Total sessions', value: training.sessions.toLocaleString(), mark: 'court' },
-    { label: 'App-timed reps', value: training.timedReps?.toLocaleString() ?? '—', mark: 'burst' },
-    { label: 'Recorded session time', value: durationLabel(training.seconds), mark: 'clock' },
-  ] as const;
+  const metrics = passMetrics(training);
   return (
     <>
       <View style={styles.stats}>
@@ -223,22 +187,16 @@ const useStyles = createThemeStyles((colors) => StyleSheet.create({
   page: { gap: 20 },
   flex: { flex: 1 },
   eyebrow: { letterSpacing: 1.6 },
+  login: { paddingHorizontal: 15, borderRadius: 24, backgroundColor: colors.glass },
   gear: { width: 48, alignItems: 'center', borderRadius: 15, backgroundColor: colors.isDark ? colors.paper : 'rgba(255,255,255,0.84)' },
-  identity: { borderRadius: 25, padding: 16, gap: 16, overflow: 'hidden', backgroundColor: colors.live },
-  courtArt: { position: 'absolute', right: -51, top: 7, opacity: 0.48 },
-  identityRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  identityCopy: { flex: 1, gap: 5 },
-  name: { fontWeight: '800', lineHeight: 26 },
-  identityBottom: { flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'space-between', flexWrap: 'wrap' },
-  worldTag: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 33, flexGrow: 1, flexBasis: 100 },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   metric: { width: '48%', flexGrow: 1, gap: 4, minHeight: 95 },
   number: { fontVariant: ['tabular-nums'], fontWeight: '800', fontSize: 26, lineHeight: 30 },
   learning: { gap: 10 },
   learningMain: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  landmark: { width: '29%', aspectRatio: 1, borderRadius: 15, backgroundColor: colors.isDark ? colors.paper : '#E5F4EB' },
-  celebration: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 13, borderRadius: 15, backgroundColor: colors.isDark ? colors.paper : '#DDF5AD' },
+  landmark: { width: '29%', aspectRatio: 1, borderRadius: 15, backgroundColor: colors.selected },
+  celebration: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 13, borderRadius: 15, backgroundColor: colors.isDark ? colors.paper : colors.selected },
   companion: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-  companionArt: { width: 55, height: 55, borderRadius: 17, backgroundColor: colors.isDark ? colors.paper : '#DAF2E7', justifyContent: 'center', alignItems: 'center', overflow: 'hidden' },
-  companionStripe: { width: 30, height: 2, backgroundColor: '#91CDB0', position: 'absolute', bottom: 8 },
+  companionArt: { width: 55, height: 55, borderRadius: 17, backgroundColor: colors.selected, justifyContent: 'center', alignItems: 'center', overflow: 'hidden' },
+  companionStripe: { width: 30, height: 2, backgroundColor: colors.brand, position: 'absolute', bottom: 8 },
 }));

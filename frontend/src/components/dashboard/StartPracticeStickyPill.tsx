@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import {
   View,
   Text,
@@ -29,10 +29,10 @@ export function StartPracticeStickyPill({
   const router = useRouter();
 
   // Press scale feedback
-  const pressScale = useRef(new Animated.Value(1)).current;
+  const [pressScale] = React.useState(() => new Animated.Value(1));
 
   // Continuous breathing loop
-  const breatheAnim = useRef(new Animated.Value(0)).current;
+  const [breatheAnim] = React.useState(() => new Animated.Value(0));
 
   useEffect(() => {
     if (reduceMotion) return;

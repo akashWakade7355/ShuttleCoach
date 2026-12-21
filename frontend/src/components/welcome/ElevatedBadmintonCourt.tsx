@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   Animated,
   Easing,
-  Platform,
   AccessibilityInfo,
 } from 'react-native';
 import { BadmintonAthlete, AthletePose } from './BadmintonAthlete';
@@ -29,22 +28,27 @@ export function ElevatedBadmintonCourt({
 }: ElevatedBadmintonCourtProps) {
   // Current internal animation state
   const [activeState, setActiveState] = useState<WelcomeCourtState>(forcedState || 'ready');
-  const [activeTarget, setActiveTarget] = useState<'right' | 'left' | null>(null);
+  const [previousPreview, setPreviousPreview] = useState(forcedState);
+  if (previousPreview !== forcedState) {
+    setPreviousPreview(forcedState);
+    if (forcedState) setActiveState(forcedState);
+  }
+  const activeTarget = activeState === 'lunge-left' ? 'left' : activeState === 'lunge-right' ? 'right' : null;
 
   // Position animated values for the athlete
-  const athleteX = useRef(new Animated.Value(0)).current;
-  const athleteY = useRef(new Animated.Value(0)).current;
+  const [athleteX] = React.useState(() => new Animated.Value(0));
+  const [athleteY] = React.useState(() => new Animated.Value(0));
 
   // Pulse animation for initial attention (front-right corner)
-  const initialPulse = useRef(new Animated.Value(0)).current;
+  const [initialPulse] = React.useState(() => new Animated.Value(0));
   const initialPulseLoop = useRef<Animated.CompositeAnimation | null>(null);
 
   // Recovery pulse for the centre base marker
-  const centrePulse = useRef(new Animated.Value(0)).current;
+  const [centrePulse] = React.useState(() => new Animated.Value(0));
 
   // Active corner glow scale
-  const rightCornerGlow = useRef(new Animated.Value(1)).current;
-  const leftCornerGlow = useRef(new Animated.Value(1)).current;
+  const [rightCornerGlow] = React.useState(() => new Animated.Value(1));
+  const [leftCornerGlow] = React.useState(() => new Animated.Value(1));
 
   // Respect reduced motion
   const [reduceMotion, setReduceMotion] = useState(false);
@@ -54,13 +58,6 @@ export function ElevatedBadmintonCourt({
       .then((enabled) => setReduceMotion(enabled))
       .catch(() => {});
   }, []);
-
-  // Sync with forcedState if provided (for storyboard or preview mode)
-  useEffect(() => {
-    if (forcedState) {
-      applyState(forcedState, false);
-    }
-  }, [forcedState]);
 
   // Initial front-right pulsing halo to guide user's first tap
   useEffect(() => {
@@ -89,16 +86,11 @@ export function ElevatedBadmintonCourt({
     return () => {
       initialPulseLoop.current?.stop();
     };
-  }, [activeState, reduceMotion]);
+  }, [activeState, reduceMotion, initialPulse]);
 
   // Apply a specific state with animations
-  const applyState = (targetState: WelcomeCourtState, animate: boolean = true) => {
-    setActiveState(targetState);
-
-    const duration = reduceMotion ? 100 : animate ? 320 : 0;
-
+  const animateState = (targetState: WelcomeCourtState) => {
     if (targetState === 'ready') {
-      setActiveTarget(null);
       Animated.parallel([
         Animated.spring(athleteX, {
           toValue: 0,
@@ -115,7 +107,6 @@ export function ElevatedBadmintonCourt({
       ]).start();
       onStateChange?.('ready', 'Tap a corner');
     } else if (targetState === 'lunge-right') {
-      setActiveTarget('right');
       initialPulseLoop.current?.stop();
       Animated.parallel([
         Animated.spring(athleteX, {
@@ -145,7 +136,6 @@ export function ElevatedBadmintonCourt({
       ]).start();
       onStateChange?.('lunge-right', 'Front-right corner lunge');
     } else if (targetState === 'lunge-left') {
-      setActiveTarget('left');
       initialPulseLoop.current?.stop();
       Animated.parallel([
         Animated.spring(athleteX, {
@@ -175,7 +165,6 @@ export function ElevatedBadmintonCourt({
       ]).start();
       onStateChange?.('lunge-left', 'Front-left corner lunge');
     } else if (targetState === 'recover') {
-      setActiveTarget(null);
       // Return to centre, then trigger single centre pulse
       Animated.parallel([
         Animated.spring(athleteX, {
@@ -216,16 +205,25 @@ export function ElevatedBadmintonCourt({
     }
   };
 
-  // Corner Tap Handler: Lunge -> Hold -> Recover -> Try other corner
+  // Sync with forcedState if provided (for storyboard or preview mode)
+  const syncPreview = React.useEffectEvent(animateState);
+  useEffect(() => {
+    if (forcedState) {
+      syncPreview(forcedState);
+    }
+  }, [forcedState]);
+
   const handleCornerPress = (corner: 'right' | 'left') => {
     if (!interactive) return;
 
     const targetState: WelcomeCourtState = corner === 'right' ? 'lunge-right' : 'lunge-left';
-    applyState(targetState, true);
+    setActiveState(targetState);
+    animateState(targetState);
 
     // After reaching corner, automatically recover to centre
     setTimeout(() => {
-      applyState('recover', true);
+      setActiveState('recover');
+      animateState('recover');
     }, 1100);
   };
 

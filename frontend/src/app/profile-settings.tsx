@@ -15,7 +15,7 @@ function PreferenceSwitch({ title, detail, value, onChange, disabled }: {
       <View style={styles.copy}><Copy variant="card">{title}</Copy><Copy variant="small" color={colors.muted}>{detail}</Copy></View>
       <View style={styles.switchTarget}>
         <Switch value={value} onValueChange={onChange} disabled={disabled} accessibilityLabel={title} accessibilityHint={detail}
-          trackColor={{ false: colors.line, true: colors.spruce }} thumbColor={value ? colors.accent : colors.paper}
+          trackColor={{ false: colors.line, true: colors.spruce }} thumbColor={value && colors.isDark ? colors.onAccent : colors.paper}
           hitSlop={8} />
       </View>
     </View>
@@ -58,7 +58,6 @@ export default function ProfileSettings() {
       <GlassSurface style={journalLayout.stack}>
         <Copy variant="section" heading>About Reppop</Copy>
         <Copy color={colors.muted}>Your training and learning records are stored on this device.</Copy>
-        <Button label="Open welcome mini-game" icon="chevron" secondary onPress={() => router.push('/welcome')} />
       </GlassSurface>
       </ScrollView>
     </JournalCanvas>

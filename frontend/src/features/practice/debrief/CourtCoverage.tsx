@@ -42,11 +42,11 @@ export function CourtCoverage({ cues, reduced }: { cues?: IssuedCue[]; reduced: 
                     <Rect x="30" y="16" width="140" height="308" fill="none" stroke={colors.courtLine} strokeWidth="1.2" />
                     <Path d="M40.6 16V324 M159.4 16V324 M30 33.6H170 M30 306.4H170 M30 124.5H170 M30 215.5H170 M100 16V124.5 M100 215.5V324"
                       fill="none" stroke={colors.courtLine} strokeWidth="1.2" />
-                    <Line x1="23" y1="170" x2="177" y2="170" stroke={colors.paper} strokeWidth="2" />
+                    <Line x1="23" y1="170" x2="177" y2="170" stroke={colors.onDark} strokeWidth="2" />
                   </Svg>
                 </View>
                 <View style={styles.base} accessibilityLabel="Centre base, position zero">
-                  <Copy variant="label" color={colors.paper}>0</Copy>
+                  <Copy variant="label" color={colors.onDark}>0</Copy>
                 </View>
                 {counts.map(({ id, count }) => {
                   const y = positions[side][Math.floor((id - 1) / 2)];
@@ -57,7 +57,7 @@ export function CourtCoverage({ cues, reduced }: { cues?: IssuedCue[]; reduced: 
                       accessibilityLabel={`${choices[id - 1].label}, ${count} ${count === 1 ? 'cue' : 'cues'}`}
                       style={[styles.hit, { left: id % 2 ? '30.5%' : '69.5%', top: `${y / 340 * 100}%` }, active && styles.selected]}>
                       <View style={[styles.marker, { width: size, height: size, backgroundColor: count ? accent : colors.live }, active && styles.markerSelected]}>
-                        <Copy variant="button" color={count ? colors.ink : colors.liveMuted}>{count}</Copy>
+                        <Copy variant="button" color={count ? colors.onAccent : colors.liveMuted}>{count}</Copy>
                       </View>
                     </Tap>
                   );

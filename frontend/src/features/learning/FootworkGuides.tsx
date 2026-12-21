@@ -19,7 +19,7 @@ export function FootworkGuides({ id }: { id?: string }) {
   if (lesson) {
     return (
       <Page footer={<Button label="Set up a practice" icon="arrow" onPress={() => router.push('/practice')} />}>
-        <IconButton label="Back to footwork guides" icon="back" onPress={() => router.navigate('/footwork-guides')} />
+        <IconButton label="Back to training" icon="back" onPress={() => router.navigate('/training-hub')} />
         <Intro title={lesson.title} eyebrow={lesson.area} subtitle={lesson.brief} />
         <Court compact routes={id === 'split-step'} player={id === 'recover-base' ? 0 : undefined} />
         <Panel>

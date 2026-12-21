@@ -179,7 +179,7 @@ function CompletionBanner({ worldDone, worldTitle, name, reduced }: {
       opacity: entry.interpolate({ inputRange: [0, 1], outputRange: [0.72, 1] }),
       transform: [{ translateY: entry.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }],
     }]}>
-      <View style={styles.mark}><Icon name="check" size={26} /></View>
+      <View style={styles.mark}><Icon name="check" size={26} color={colors.onAccent} /></View>
       <Copy variant="label" color={colors.accent}>{worldDone ? 'WORLD COMPLETE' : 'LESSON COMPLETE'}</Copy>
       <Copy variant="title" color={colors.onDark} heading>{worldDone ? worldTitle : name}</Copy>
     </Animated.View>
@@ -189,7 +189,7 @@ function CompletionBanner({ worldDone, worldTitle, name, reduced }: {
 const useStyles = createThemeStyles((colors) => StyleSheet.create({
   navigation: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 },
   card: { gap: 10 },
-  tip: { backgroundColor: colors.isDark ? colors.paper : '#E5F5EC', padding: 11, borderRadius: 11, gap: 3 },
+  tip: { backgroundColor: colors.selected, padding: 11, borderRadius: 11, gap: 3 },
   answer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 10,
     gap: 8, borderRadius: 11, backgroundColor: colors.canvas },
   correct: { backgroundColor: colors.selected },

@@ -22,14 +22,11 @@ export function Interactive3DShuttlecock({
   onDragEnd,
 }: Interactive3DShuttlecockProps) {
   // Pan coordinates for user drag
-  const pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const [pan] = React.useState(() => new Animated.ValueXY({ x: 0, y: 0 }));
 
   // Idle floating breathing animation values
-  const floatAnim = useRef(new Animated.Value(0)).current;
+  const [floatAnim] = React.useState(() => new Animated.Value(0));
   const floatLoop = useRef<Animated.CompositeAnimation | null>(null);
-
-  // Is user currently dragging
-  const isDragging = useRef(false);
 
   useEffect(() => {
     // Smooth breathing float loop (simulates floating in air)
@@ -52,15 +49,14 @@ export function Interactive3DShuttlecock({
     return () => {
       floatLoop.current?.stop();
     };
-  }, []);
+  }, [floatAnim]);
 
   // PanResponder to handle smooth tilt and drag gestures
-  const panResponder = useRef(
+  const [panResponder] = React.useState(() =>
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderGrant: () => {
-        isDragging.current = true;
         onDragStart?.();
         pan.setOffset({
           // @ts-ignore
@@ -75,7 +71,6 @@ export function Interactive3DShuttlecock({
         { useNativeDriver: false }
       ),
       onPanResponderRelease: () => {
-        isDragging.current = false;
         pan.flattenOffset();
         onDragEnd?.();
         // Return to center with realistic aerodynamic spring physics
@@ -87,17 +82,12 @@ export function Interactive3DShuttlecock({
         }).start();
       },
     })
-  ).current;
+  );
 
   // Interpolate idle breathing float
   const idleTranslateY = floatAnim.interpolate({
     inputRange: [0, 1],
     outputRange: [-8, 8],
-  });
-
-  const idleRotateZ = floatAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['-1.8deg', '1.8deg'],
   });
 
   // Dynamic 3D tilt while dragging: tilts opposite to drag direction like an aerodynamic shuttlecock

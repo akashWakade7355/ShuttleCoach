@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, StyleSheet, ViewStyle } from 'react-native';
-import { AeroColors, BorderRadius } from '@/constants/theme';
+import { AeroColors } from '@/constants/theme';
 
 export interface BadmintonRacketProps {
   style?: ViewStyle;

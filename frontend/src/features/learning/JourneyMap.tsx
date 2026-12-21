@@ -1,14 +1,14 @@
+import { ComicCover } from '@/components/journal/ComicCover';
 import { useNavigationInset } from '@/components/journal/navigationInset';
 import { memo, useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Animated, Easing, Modal, PanResponder, Pressable, ScrollView, StyleSheet, View, useWindowDimensions,
   type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Svg, { Circle, G, Path } from 'react-native-svg';
-import { Button, Copy, Tap } from '@/components/journal/Primitives';
+import { CourtBackground, Button, Copy, Tap } from '@/components/journal/Primitives';
 import { Icon } from '@/components/journal/Icon';
 import { useColors, createThemeStyles, layout } from '@/components/journal/tokens';
 import { lessonById, lessons, worlds, type LearningWorld, type Lesson, type LessonType } from './curriculum';
@@ -54,8 +54,8 @@ function CompanionAnchor({ state, reduced }: { state: CompanionState; reduced: b
     pulse.start();
     return () => pulse.stop();
   }, [scale, reduced, state]);
-  return <Animated.View aria-hidden pointerEvents="none" style={[styles.anchor, { transform: [{ scale }] }]}>
-    <Icon name={state === 'next' ? 'shuttle' : 'check'} color={colors.ink} size={12} />
+  return <Animated.View aria-hidden pointerEvents="none" style={[styles.anchor, state === 'next' && { backgroundColor: colors.live }, { transform: [{ scale }] }]}>
+    <Icon name={state === 'next' ? 'shuttle' : 'check'} color={colors.ink} size={state === 'next' ? 15 : 12} />
   </Animated.View>;
 }
 
@@ -81,7 +81,7 @@ function Waypoint({ lesson, status, isCurrent, selected, reduced, side, onPress 
         <Glyph type={locked ? (lesson.content ? 'lock' : lesson.type) : completed ? 'Revision' : lesson.type}
           color={locked ? colors.quiet : isCurrent ? colors.onAccent : colors.ink} />
         {completed && challenge && <CompanionAnchor state="milestone" reduced={reduced} />}
-        {completed && !challenge && <View style={styles.check}><Icon name="check" size={12} color={colors.onDark} /></View>}
+        {completed && !challenge && <View style={styles.check}><Icon name="check" size={12} color={colors.paper} /></View>}
         {isCurrent && <CompanionAnchor state="next" reduced={reduced} />}
       </View>
       <View style={[styles.waypointLabel, showOnRight ? { left: labelLeft, right: 10 } : { left: 10, right: labelRight, alignItems: 'flex-end' }]}>
@@ -95,7 +95,7 @@ function Waypoint({ lesson, status, isCurrent, selected, reduced, side, onPress 
 }
 
 const routeX = [0.26, 0.68, 0.37, 0.73, 0.24, 0.64, 0.42];
-const districtTints = ['#E6F4E9', '#E5F1E1', '#E4F1E9', '#E4F0ED', '#EBF1E4', '#DFEEEA'];
+const districtTints = ['#FFCF55', '#BFAAFF', '#FFAE86', '#A1E9FF', '#FFB9E1', '#D9F945'];
 
 const WorldSection = memo(function WorldSection({ world, index, progress, nextId, selectedId, list, reduced, select, registerWorld, registerHeader }: {
   world: LearningWorld; index: number; progress: Progress; nextId?: string; selectedId?: string; list: boolean; reduced: boolean;
@@ -132,7 +132,7 @@ const WorldSection = memo(function WorldSection({ world, index, progress, nextId
             priority={index === 0 ? 'high' : 'low'} transition={0} recyclingKey={world.id} />
         </View>
         <View style={styles.worldCopy}>
-          <Copy variant="label" color={colors.spruce} style={styles.eyebrow}>WORLD {worldNumber(index)}</Copy>
+          <Copy variant="label" color="#FFFFFF" style={styles.worldTag}>WORLD {worldNumber(index)}</Copy>
           <Copy variant="section" heading style={styles.worldTitle}>{world.title}</Copy>
           <Copy variant="small" color={colors.muted}>{world.district}</Copy>
           <Copy variant="small" color={colors.spruce} style={styles.worldStatus}>
@@ -150,23 +150,19 @@ const WorldSection = memo(function WorldSection({ world, index, progress, nextId
             {waypoints.filter((_, row) => row % 2 === 0).map(({ y }, row) => {
               const left = row % 2 === 0;
               return <G key={row} x={left ? 14 : width - 21} y={y - 20} opacity={0.75}>
-                <Path d="M-13 11 0 3l16 8-13 8z" fill="#C7DED0" />
-                <Path d="M-13 6 0-2l16 8-13 8z" fill="#E2E6C7" />
-                <Path d="M-13 6v5l16 8v-5zm16 8v5l13-8V6z" fill="#BCD1A9" />
-                <Circle cx={0} cy={3} r={6} fill="#8AB69A" />
-                <Circle cx={7} cy={5} r={4} fill="#A2C695" />
-                <Circle cx={-4} cy={7} r={4} fill="#A2C695" />
+                <Path d="M0 -13L3 -2 14 1 3 4 0 15 -3 4 -13 1 -3 -2Z" fill={left ? '#FF984B' : '#B290FF'} stroke={colors.ink} strokeWidth={1.5} />
+                <Path d="M9 -13v7M5.5 -9.5h7" stroke={colors.ink} strokeWidth={1.6} />
               </G>;
             })}
-            <Path d={full} stroke={colors.isDark ? colors.line : "#BFD3C8"} strokeWidth={24} fill="none" strokeLinecap="round" />
-            <Path d={full} stroke={colors.isDark ? colors.paper : "#E1E9DB"} strokeWidth={18} fill="none" strokeLinecap="round" />
-            <Path d={full} stroke="#ACBFB2" strokeWidth={1.8} strokeDasharray="2 8" fill="none" strokeLinecap="round" />
-            {(ready > 0 || frontier) && <Path d={active} stroke="#5EA088" strokeWidth={17} fill="none" strokeLinecap="round" />}
-            {(ready > 0 || frontier) && <Path d={active} stroke="#A5D9B6" strokeWidth={2} strokeDasharray="2 8" fill="none" strokeLinecap="round" />}
+            <Path d={full} stroke={colors.isDark ? colors.line : "#19142A"} strokeWidth={24} fill="none" strokeLinecap="round" />
+            <Path d={full} stroke={colors.isDark ? colors.paper : "#C6ABFF"} strokeWidth={18} fill="none" strokeLinecap="round" />
+            <Path d={full} stroke="#7358A6" strokeWidth={1.8} strokeDasharray="2 8" fill="none" strokeLinecap="round" />
+            {(ready > 0 || frontier) && <Path d={active} stroke="#5420C9" strokeWidth={17} fill="none" strokeLinecap="round" />}
+            {(ready > 0 || frontier) && <Path d={active} stroke="#DDFA28" strokeWidth={2} strokeDasharray="2 8" fill="none" strokeLinecap="round" />}
             {waypoints.map(({ x, y }, row) => {
               const side = row % 2 ? -1 : 1;
-              const gardenX = x + side * 19;
-              return <Circle key={row} cx={gardenX} cy={y - rowHeight * 0.4} r={4} fill="#87BAA3" />;
+              const markerX = x + side * 19;
+              return <Circle key={row} cx={markerX} cy={y - rowHeight * 0.4} r={4} fill="#FFC538" stroke="#181124" strokeWidth={1.4} />;
             })}
           </Svg>
         )}
@@ -253,7 +249,7 @@ function JourneyCanvas({ children }: { children: ReactNode }) {
   return (
     <SafeAreaView edges={['top']} style={styles.canvas}>
       <StatusBar style={colors.isDark ? 'light' : 'dark'} />
-      <LinearGradient colors={colors.isDark ? [colors.selected, colors.canvas, colors.canvas] : ['#DCEFE3', '#F0F8F0', '#E6F3EA']} style={StyleSheet.absoluteFill} pointerEvents="none" />
+      <CourtBackground />
       {children}
     </SafeAreaView>
   );
@@ -276,7 +272,7 @@ export function JourneyMap() {
   const completed = lessons.filter((lesson) => lessonStatus(lesson, progress, lessonById) === 'completed').length;
   const available = lessons.filter((lesson) => lesson.content).length;
   const index = next ? worlds.findIndex(({ id }) => id === next.worldId) : -1;
-  const { fontScale, width: viewportWidth } = useWindowDimensions();
+  const { fontScale } = useWindowDimensions();
   const rowHeight = Math.ceil(86 * Math.max(1, fontScale * 0.87));
   const register = useCallback((worldId: string, key: 'world' | 'header', y: number) => {
     setPositions((previous) => previous[worldId]?.[key] === y ? previous
@@ -323,9 +319,7 @@ export function JourneyMap() {
       <ScrollView ref={scroll} contentContainerStyle={[styles.mapContent, { paddingBottom: navInset + 80 }]} onScroll={handleScroll}
         scrollEventThrottle={64} onLayout={(event) => setViewport(event.nativeEvent.layout.height)}>
         <View style={styles.hero}>
-          <Copy variant="label" color={colors.liveMuted} style={styles.eyebrow}>THE ROAD TO THE COURT</Copy>
-          <Copy variant="hero" color={colors.onDark} style={viewportWidth < 350 ? styles.compactTitle : undefined} heading>Your Journey</Copy>
-          <Copy color={colors.liveMuted}>From your first grip to your first match.</Copy>
+          <ComicCover training />
           <View style={styles.progressRow} accessibilityRole="progressbar" accessibilityLabel="Learning progress"
             accessibilityValue={{ min: 0, max: available, now: completed }}>
             <View style={styles.track}><View style={[styles.fill, { width: `${100 * completed / available}%` }]} /></View>
@@ -334,8 +328,8 @@ export function JourneyMap() {
         </View>
         <View style={styles.mapTools}>
           <Tap selected={list} onPress={chooseView} style={styles.tool}><Copy variant="button" color={colors.spruce}>{list ? 'Show map' : 'Lesson list'}</Copy></Tap>
-          <Tap onPress={() => router.push('/footwork-guides')} style={styles.tool}>
-            <Copy variant="button" color={colors.spruce}>Footwork guides</Copy><Icon name="chevron" size={15} color={colors.spruce} />
+          <Tap onPress={() => router.push('/quick-drills')} style={styles.tool}>
+            <Copy variant="button" color={colors.spruce}>Quick Drills</Copy><Icon name="chevron" size={15} color={colors.spruce} />
           </Tap>
         </View>
         {loading && <Copy style={styles.notice}>Loading your journey…</Copy>}
@@ -364,32 +358,31 @@ export function JourneyMap() {
 }
 
 const useStyles = createThemeStyles((colors) => StyleSheet.create({
-  canvas: { backgroundColor: colors.isDark ? colors.paper : '#EAF5EC', flex: 1 },
+  canvas: { backgroundColor: colors.canvas, flex: 1 },
   mapContent: { width: '100%', maxWidth: layout.max, alignSelf: 'center', paddingHorizontal: 14, paddingTop: 12 },
-  hero: { borderRadius: 24, backgroundColor: colors.live, paddingHorizontal: 18, paddingVertical: 15, gap: 5 },
-  eyebrow: { letterSpacing: 1.6 },
-  compactTitle: { fontSize: 39, lineHeight: 42, letterSpacing: -2.1 },
-  progressRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 },
-  track: { height: 5, borderRadius: 4, flex: 1, overflow: 'hidden', backgroundColor: colors.liveLine },
+  hero: { borderRadius: 22, backgroundColor: '#100E19', paddingBottom: 11, gap: 4 },
+  worldTag: { alignSelf: 'flex-start', backgroundColor: '#5220BD', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 5, letterSpacing: 1.4, transform: [{ rotate: '-3deg' }], marginBottom: 4 },
+  progressRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6, paddingHorizontal: 16 },
+  track: { height: 8, borderRadius: 4, flex: 1, overflow: 'hidden', backgroundColor: colors.liveLine },
   fill: { height: '100%', backgroundColor: colors.accent },
-  mapTools: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', paddingTop: 2 },
-  tool: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, borderRadius: 9 },
+  mapTools: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, gap: 4 },
+  tool: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, borderRadius: 24, backgroundColor: colors.paper, borderWidth: 1.5, borderColor: colors.ink, flexGrow: 1, justifyContent: 'center' },
   world: { marginTop: 2 },
-  landmark: { minHeight: 146, borderRadius: 21, borderWidth: 1, borderColor: '#C9E1D1', padding: 10, gap: 5,
+  landmark: { minHeight: 146, borderRadius: 21, borderWidth: 2, borderColor: colors.isDark ? '#B997FF' : '#121019', boxShadow: '3px 4px 0px #151220', padding: 10, gap: 5,
     flexDirection: 'row', alignItems: 'center' },
-  landmarkArt: { width: '46%', aspectRatio: 1, overflow: 'hidden', borderRadius: 16, backgroundColor: colors.isDark ? colors.paper : '#E5F3EA' },
+  landmarkArt: { width: '46%', aspectRatio: 1, overflow: 'hidden', borderRadius: 14, borderWidth: 1.5, borderColor: '#101010', backgroundColor: colors.selected },
   worldCopy: { flex: 1, paddingStart: 6, gap: 3 },
   worldTitle: { fontWeight: '800' },
   worldStatus: { alignSelf: 'flex-start', borderRadius: 7, paddingHorizontal: 7, paddingVertical: 3,
     backgroundColor: colors.isDark ? colors.paper : 'rgba(255,255,255,0.65)', marginTop: 4 },
-  worldBrief: { paddingTop: 8, paddingHorizontal: 5 },
+  worldBrief: { paddingVertical: 14, paddingHorizontal: 5 },
   waypoint: { height: '100%', borderRadius: 14, position: 'relative' },
   node: { position: 'absolute', top: '50%', width: 52, height: 49, marginLeft: -26, marginTop: -25,
     borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.paper,
-    borderWidth: 1, borderBottomWidth: 5, borderColor: '#86BBA1' },
-  nodeDone: { backgroundColor: colors.isDark ? colors.paper : '#BDEBD5', borderColor: '#4F9A7D' },
-  nodeCurrent: { backgroundColor: colors.accent, borderColor: '#759B37', boxShadow: '0 4px 11px rgba(97,139,49,0.32)' },
-  nodeLocked: { backgroundColor: colors.isDark ? colors.paper : '#F2F4EB', borderColor: '#B9CABC' },
+    borderWidth: 1, borderBottomWidth: 5, borderColor: '#8DA049' },
+  nodeDone: { backgroundColor: colors.selected, borderColor: '#677F18' },
+  nodeCurrent: { backgroundColor: colors.accent, borderColor: '#181329', boxShadow: '3px 3px 0px #6123CB' },
+  nodeLocked: { backgroundColor: colors.isDark ? colors.paper : '#F2F4EB', borderColor: colors.isDark ? '#837797' : '#352650' },
   nodeChallenge: { borderRadius: 13, width: 58, marginLeft: -29 },
   nodeSelected: { borderColor: colors.spruce },
   anchor: { position: 'absolute', top: -8, right: -8, width: 22, height: 22, borderRadius: 11,
@@ -400,7 +393,7 @@ const useStyles = createThemeStyles((colors) => StyleSheet.create({
   nodeMeta: { fontSize: 10, letterSpacing: 0.65 },
   alignRight: { textAlign: 'right' },
   listRows: { paddingVertical: 10, gap: 5 },
-  listRow: { padding: 10, borderRadius: 12, flexDirection: 'row', gap: 10, alignItems: 'center', backgroundColor: colors.isDark ? colors.paper : '#F8FCF8' },
+  listRow: { borderWidth: 1.5, borderColor: colors.isDark ? '#937DBB' : '#261939', padding: 10, borderRadius: 12, flexDirection: 'row', gap: 10, alignItems: 'center', backgroundColor: colors.paper },
   flex: { flex: 1 },
   notice: { padding: 12, gap: 10 },
   return: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', alignItems: 'center',
@@ -409,7 +402,7 @@ const useStyles = createThemeStyles((colors) => StyleSheet.create({
   modal: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 10, paddingBottom: 10 },
   backdrop: { backgroundColor: 'rgba(5, 31, 36, 0.58)' },
   sheet: { width: '100%', maxWidth: layout.max, maxHeight: '86%', alignSelf: 'center', borderRadius: 26, overflow: 'hidden',
-    borderWidth: 1, borderColor: colors.paper, backgroundColor: colors.isDark ? colors.paper : '#F4FBF6' },
+    borderWidth: 1, borderColor: colors.paper, backgroundColor: colors.isDark ? colors.paper : '#FAFBEF' },
   sheetContent: { paddingHorizontal: 16, paddingBottom: 16, gap: 10 },
   drag: { height: 18, alignItems: 'center', justifyContent: 'center' },
   handle: { width: 33, height: 4, backgroundColor: colors.isDark ? colors.paper : '#ABCBBA', borderRadius: 3 },

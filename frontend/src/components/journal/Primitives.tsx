@@ -1,3 +1,5 @@
+import { LinearGradient } from 'expo-linear-gradient';
+import { useFonts } from 'expo-font';
 import { useState, type ReactNode } from 'react';
 import {
   Platform, Pressable, ScrollView, StyleSheet, Text, View,
@@ -17,7 +19,30 @@ export function Copy({ children, variant = 'body', color, style, heading = false
   heading?: boolean;
 }) {
   const colors = useColors();
+  if (heading && (variant === 'hero' || variant === 'title')) {
+    return <DisplayHeading variant={variant} color={color ?? colors.ink} style={style}>{children}</DisplayHeading>;
+  }
   return <Text accessibilityRole={heading ? 'header' : undefined} style={[type[variant], { color: color ?? colors.ink }, style]}>{children}</Text>;
+}
+
+function DisplayHeading({ children, variant, color, style }: {
+  children: ReactNode; variant: 'hero' | 'title'; color: string; style?: StyleProp<TextStyle>;
+}) {
+  const [ready] = useFonts({ Anton: require('@/assets/fonts/Anton.ttf') });
+  return (
+    <Text accessibilityRole="header" style={[
+      type[variant], style, { color, textTransform: 'uppercase', letterSpacing: -0.5 },
+      ready && { fontFamily: 'Anton', fontWeight: '400', lineHeight: variant === 'hero' ? 55 : 42 },
+    ]}>{children}</Text>
+  );
+}
+
+export function CourtBackground() {
+  const colors = useColors();
+  return (
+    <LinearGradient pointerEvents="none" colors={[colors.sky, colors.canvas, colors.floor]}
+      locations={[0, 0.58, 1]} style={StyleSheet.absoluteFill} />
+  );
 }
 
 export function Tap({
@@ -47,9 +72,14 @@ export function Button({ label, onPress, icon, secondary = false, dark = false, 
 }) {
   const colors = useColors();
   const styles = useStyles();
-  const foreground = secondary ? (dark ? colors.onDark : colors.ink) : colors.onAccent;
+  const bright = dark || colors.isDark;
+  const foreground = secondary ? (dark ? colors.onDark : colors.ink) : bright ? colors.onAccent : colors.accent;
   return (
     <Tap onPress={onPress} disabled={disabled} style={[styles.button, secondary && (dark ? styles.darkSecondary : styles.secondary), style]}>
+      {!secondary && (
+        <LinearGradient pointerEvents="none" style={StyleSheet.absoluteFill}
+          colors={bright ? ['#E8FF5E', colors.accent, colors.pressed] : ['#35391F', colors.live]} />
+      )}
       <Copy variant="button" color={foreground} style={styles.buttonLabel}>{label}</Copy>
       {icon && <Icon name={icon} color={foreground} size={19} />}
     </Tap>
@@ -68,18 +98,20 @@ export function IconButton({ label, icon, onPress, dark = false, disabled = fals
   );
 }
 
-export function Page({ children, dark = false, footer, scrollProps }: {
+export function Page({ children, dark = false, footer, scrollProps, backgroundColor }: {
   children: ReactNode;
   dark?: boolean;
   footer?: ReactNode;
+  backgroundColor?: string;
   scrollProps?: Pick<ScrollViewProps, 'onLayout' | 'onScroll' | 'scrollEventThrottle'>;
 }) {
   const styles = useStyles();
   const navInset = useNavigationInset();
   const colors = useColors();
   return (
-    <SafeAreaView edges={footer && !navInset ? ['top', 'bottom'] : ['top']} style={[styles.page, dark && styles.live]}>
+    <SafeAreaView edges={footer && !navInset ? ['top', 'bottom'] : ['top']} style={[styles.page, dark && styles.live, backgroundColor && { backgroundColor }]}>
       <StatusBar style={dark || colors.isDark ? 'light' : 'dark'} />
+      {!dark && !backgroundColor && <CourtBackground />}
       <ScrollView {...scrollProps} style={styles.scroll} contentContainerStyle={[styles.content, !!navInset && !footer && { paddingBottom: navInset + 24 }]}
         keyboardShouldPersistTaps="handled">
         {children}
@@ -128,20 +160,20 @@ const useStyles = createThemeStyles((colors) => StyleSheet.create({
   focus: { borderColor: colors.focus },
   pressed: { opacity: 0.76 },
   disabled: { opacity: 0.5 },
-  button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 54, backgroundColor: colors.accent, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 9 },
-  buttonLabel: { flexShrink: 1, textAlign: 'center' },
+  button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 54, overflow: 'hidden', backgroundColor: colors.live, borderColor: '#FFFFFF66', borderWidth: 1, borderRadius: 32, paddingHorizontal: 16, paddingVertical: 9 },
+  buttonLabel: { textTransform: 'uppercase', fontWeight: '800', flexShrink: 1, textAlign: 'center' },
   secondary: { backgroundColor: colors.paper, borderColor: colors.line, borderWidth: 1 },
   darkSecondary: { backgroundColor: colors.liveSurface, borderColor: colors.liveLine, borderWidth: 1 },
-  icon: { width: layout.touch, alignItems: 'center', borderRadius: 14, backgroundColor: colors.paper },
+  icon: { width: layout.touch, alignItems: 'center', borderRadius: 24, backgroundColor: colors.glass },
   page: { flex: 1, backgroundColor: colors.canvas },
   live: { backgroundColor: colors.live },
   scroll: { flex: 1 },
   content: { width: '100%', maxWidth: layout.max, alignSelf: 'center', paddingHorizontal: layout.gutter, paddingTop: 18, paddingBottom: 24, gap: 18 },
-  footer: { width: '100%', maxWidth: layout.max, alignSelf: 'center', paddingHorizontal: layout.gutter, paddingVertical: 10, borderTopWidth: 1, borderColor: colors.line },
-  darkFooter: { borderColor: colors.liveLine },
+  footer: { width: '100%', maxWidth: layout.max, alignSelf: 'center', paddingHorizontal: layout.gutter, paddingVertical: 10, borderTopWidth: 1, borderColor: colors.line, backgroundColor: colors.glass },
+  darkFooter: { backgroundColor: colors.live, borderColor: colors.liveLine },
   intro: { gap: 6 },
-  panel: { backgroundColor: colors.paper, borderRadius: layout.radius, padding: 16, borderWidth: 1, borderColor: colors.line, gap: 10 },
+  panel: { backgroundColor: colors.glass, borderRadius: layout.radius, padding: 16, borderWidth: 1, borderColor: colors.line, gap: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { minWidth: layout.touch, flexGrow: 1, alignItems: 'center', borderRadius: 10, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 8, paddingVertical: 4 },
+  chip: { minWidth: layout.touch, flexGrow: 1, alignItems: 'center', borderRadius: 24, backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 8, paddingVertical: 4 },
   selected: { borderColor: colors.focus, backgroundColor: colors.selected },
 }));

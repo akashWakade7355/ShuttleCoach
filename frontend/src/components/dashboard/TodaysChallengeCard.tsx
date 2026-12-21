@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import {
   View,
   Text,
@@ -12,10 +12,10 @@ export function TodaysChallengeCard() {
   const router = useRouter();
 
   // Ambient pulsing glow
-  const glowPulse = useRef(new Animated.Value(0.3)).current;
+  const [glowPulse] = React.useState(() => new Animated.Value(0.3));
   // Start button ping animation
-  const pingScale = useRef(new Animated.Value(1)).current;
-  const pingOpacity = useRef(new Animated.Value(0.7)).current;
+  const [pingScale] = React.useState(() => new Animated.Value(1));
+  const [pingOpacity] = React.useState(() => new Animated.Value(0.7));
 
   useEffect(() => {
     // 1. Ambient back glow loop
@@ -88,7 +88,7 @@ export function TodaysChallengeCard() {
             {/* Today's Challenge Badge */}
             <View style={styles.limeBadge}>
               <Text style={styles.badgeEmoji}>🔥</Text>
-              <Text style={styles.limeBadgeText}>TODAY'S CHALLENGE</Text>
+              <Text style={styles.limeBadgeText}>TODAY&apos;S CHALLENGE</Text>
             </View>
 
             {/* 2x Streak Multiplier Badge */}

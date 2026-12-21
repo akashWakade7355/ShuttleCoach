@@ -9,6 +9,7 @@ import { advance, clockReducer, toRecord } from '@/features/practice/clock';
 import { useJournal } from '@/features/practice/JournalContext';
 import { Live } from '@/features/practice/Live';
 import { initialPlan, makeCues, movementName, targetName, type PracticePlan, type SessionRecord } from '@/features/practice/model';
+import { quickDrills } from '@/features/practice/quickDrills';
 import { Setup, setupStepCount } from '@/features/practice/Setup';
 
 import { useColors } from '@/components/journal/tokens';
@@ -16,10 +17,12 @@ import { Button, Copy, IconButton, Intro, Page, Panel } from '@/components/journ
 import { Debrief } from '@/features/practice/debrief/Debrief';
 
 export default function PracticeScreen() {
-  const { repeat, guided } = useLocalSearchParams<{ repeat?: string; guided?: string }>();
+  const { repeat, guided, drill } = useLocalSearchParams<{ repeat?: string; guided?: string; drill?: string }>();
   const { loaded, records } = useJournal();
   if (guided) return <GuidedPractice id={guided} />;
   if (repeat && !loaded) return <Page><Copy>Loading practice settings…</Copy></Page>;
+  const preset = quickDrills.find(item => item.id === drill);
+  if (preset) return <PracticeFlow key={preset.id} seed={preset.plan} />;
   const seed = records.find(({ id }) => id === repeat)?.plan ?? initialPlan;
   return <PracticeFlow key={repeat ?? 'new'} seed={seed} />;
 }
@@ -39,13 +42,19 @@ function GuidedPractice({ id }: { id: string }) {
   return <PracticeFlow key={id} seed={plan} guided={lesson} />;
 }
 
+function startSession(plan: PracticePlan) {
+  const date = new Date().toISOString();
+  return { type: 'start' as const, plan, cues: makeCues(plan), now: performance.now(), date, id: `${date}-${Math.random().toString(36).slice(2, 8)}` };
+}
+
 function PracticeFlow({ seed, guided }: { seed: PracticePlan; guided?: Lesson }) {
   const colors = useColors();
   const navigation = useNavigation();
   const { preferences, saveRecord } = useJournal();
   const [step, setStep] = useState(1);
   const [plan, setPlan] = useState(seed);
-  const [session, dispatch] = useReducer(clockReducer, null);
+  const [session, dispatch] = useReducer(clockReducer, seed, (initial) =>
+    initial.quick ? clockReducer(null, startSession(initial)) : null);
   const [stoppedRecord, setStoppedRecord] = useState<SessionRecord | null>(null);
   const [confirmStop, setConfirmStop] = useState(false);
   const [wasPaused, setWasPaused] = useState(false);
@@ -174,14 +183,19 @@ function PracticeFlow({ seed, guided }: { seed: PracticePlan; guided?: Lesson })
       setStep(step + 1);
       return;
     }
-    const cues = makeCues(plan);
-    if (!cues.length) return;
+    const action = startSession(plan);
+    if (!action.cues.length) return;
     if (cadence) primeAudio();
-    const date = new Date().toISOString();
-    dispatch({ type: 'start', plan, cues, now: performance.now(), date, id: `${date}-${Math.random().toString(36).slice(2, 8)}` });
+    dispatch(action);
   };
 
   const summary = stoppedRecord ?? completeRecord;
+  useEffect(() => {
+    if (seed.quick && !session && !stoppedRecord) {
+      if (router.canGoBack()) router.back();
+      else router.replace('/quick-drills');
+    }
+  }, [seed.quick, session, stoppedRecord]);
   if (summary) {
     return <Debrief key={summary.id} record={summary} onHome={() => router.replace('/')} onHistory={() => router.replace('/history')}
       onLesson={guided ? () => {
@@ -189,6 +203,12 @@ function PracticeFlow({ seed, guided }: { seed: PracticePlan; guided?: Lesson })
         else router.replace({ pathname: '/learning-lesson', params: { id: guided.id } });
       } : undefined}
       onTrain={() => {
+        if (summary.plan.quick) {
+          if (cadence) primeAudio();
+          setStoppedRecord(null);
+          dispatch(startSession(summary.plan));
+          return;
+        }
         setPlan(summary.plan);
         setStep(1);
         setStoppedRecord(null);
@@ -207,6 +227,7 @@ function PracticeFlow({ seed, guided }: { seed: PracticePlan; guided?: Lesson })
       onStopRequest={requestStop} onStop={stop} confirmation={confirmStop} onDismiss={closeConfirmation}
       reduced={systemReduced || preferences.reduceMotion} />;
   }
+  if (seed.quick) return null;
   if (guided) {
     return (
       <Page footer={<Button label="Start practice" icon="play" onPress={next} />}>

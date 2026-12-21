@@ -1,94 +1,130 @@
-import { router } from 'expo-router';
+import { useState } from 'react';
+import { useFonts } from 'expo-font';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { StyleSheet, View } from 'react-native';
-import { Button, Copy, IconButton, Page, Panel, Tap } from '@/components/journal/Primitives';
+import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 import { Icon } from '@/components/journal/Icon';
-import { useColors, createThemeStyles } from '@/components/journal/tokens';
+import { LiquidSurface } from '@/components/journal/LiquidSurface';
+import { NavigationBlur } from '@/components/journal/NavigationBlur';
+import { useNavigationInset } from '@/components/journal/navigationInset';
 import { PracticeStreak } from '@/components/journal/PracticeStreak';
+import { Tap } from '@/components/journal/Primitives';
+import { black, gold, layout, lime, useColors } from '@/components/journal/tokens';
 import { getPracticeActivity } from '@/features/practice/activity';
-import { usePracticeDay } from '@/hooks/use-practice-day';
-import { SessionCard } from '@/components/journal/SessionCard';
 import { useJournal } from '@/features/practice/JournalContext';
+import { usePracticeDay } from '@/hooks/use-practice-day';
 
-const hero = require('@/assets/images/shuttlecoach-court-hero.jpg');
+const players = require('@/assets/images/reppop-duo.png');
 
 export default function HomeScreen() {
-  const colors = useColors();
-  const styles = useStyles();
-  const { records, loaded, storageError, preferences } = useJournal();
-  const mostRecent = records[0];
-
-  const today = usePracticeDay();
-  const { week, streak, sessionsThisWeek: thisWeek } = getPracticeActivity(records, today);
+  const { isDark } = useColors();
+  const { records, loaded, storageError, preferences, setPreference } = useJournal();
+  const { week, streak } = getPracticeActivity(records, usePracticeDay());
+  const [fontReady] = useFonts({ Anton: require('@/assets/fonts/Anton.ttf') });
+  const { width, height } = useWindowDimensions();
+  const { top } = useSafeAreaInsets();
+  const bottom = useNavigationInset();
+  const available = height - top - bottom;
+  const compact = available < 550;
+  const short = available < 420;
+  const size = Math.min(width, layout.max, available * (short ? 0.52 : 0.64));
+  const ink = isDark ? lime : black;
+  const [pressedTool, setPressedTool] = useState<'theme' | 'profile' | null>(null);
+  const headline = {
+    color: ink, fontFamily: fontReady ? 'Anton' : undefined,
+    fontSize: size * (fontReady ? 0.278 : 0.17), lineHeight: size * 0.265,
+    letterSpacing: -size * 0.005,
+  };
 
   return (
-    <Page>
-      <View style={styles.masthead}>
-        <View style={styles.brand}>
-          <Image aria-hidden source={require('@/assets/images/reppop-icon.png')} style={styles.brandIcon} />
-          <Copy variant="section" heading style={styles.wordmark}>reppop</Copy>
-        </View>
-        <IconButton label="Open profile" icon="profile" onPress={() => router.navigate('/profile')} />
+    <View style={[styles.screen, { backgroundColor: isDark ? black : lime }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <LinearGradient colors={isDark ? [black, '#222A16'] : [lime, '#E7FB24']} style={StyleSheet.absoluteFill} />
+      <View style={[styles.floor, { backgroundColor: isDark ? '#19221A' : gold }]}>
+        <Svg width="100%" height="100%" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden>
+          <Path d="M-220 300 60 6H340L620 300M-150 300 82 6M550 300 318 6M200 6V300M0 87H400M0 227H400M0 257H400"
+            stroke={isDark ? '#FFFFFF22' : '#FFFFFF88'} strokeWidth="3" fill="none" />
+        </Svg>
       </View>
-      <View style={styles.hero}>
-        <Image accessibilityLabel="Badminton player leaping for an overhead smash on an indoor court" source={hero} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={{ left: "60%", top: "50%" }} />
-        <LinearGradient colors={[colors.heroShade, colors.heroClear]} start={{ x: 0, y: 0 }} end={{ x: 0.86, y: 0.55 }} style={StyleSheet.absoluteFill} />
-        <View style={styles.heroCopy}>
-          <Copy variant="label" color={colors.accent}>BADMINTON FOOTWORK</Copy>
-          <Copy variant="hero" heading color={colors.onDark}>Train your{'\n'}first step.</Copy>
+      <View style={[styles.frame, { paddingTop: top + (compact ? 2 : 12), paddingBottom: bottom + 8 }]}>
+        <View style={styles.header}>
+          <View style={styles.tools}>
+            <LiquidSurface />
+            <Tap accessibilityLabel={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+              onPressIn={() => setPressedTool('theme')} onPressOut={() => setPressedTool(null)}
+              disabled={!loaded} onPress={() => setPreference('darkTheme', !isDark)} style={[styles.icon, pressedTool === 'theme' && styles.glow]}>
+              <Icon name={isDark ? 'sun' : 'moon'} color={ink} />
+            </Tap>
+            <Tap accessibilityLabel="Open profile" onPressIn={() => setPressedTool('profile')} onPressOut={() => setPressedTool(null)}
+              onPress={() => router.navigate('/profile')} style={[styles.icon, pressedTool === 'profile' && styles.glow]}>
+              <Icon name="profile" color={ink} />
+            </Tap>
+          </View>
+          <Text maxFontSizeMultiplier={1.2} style={[styles.brand, { color: ink }]}>reppop.</Text>
         </View>
-        <Button label="Start practice" icon="arrow" onPress={() => router.push('/practice')} />
-      </View>
-      {loaded && (!storageError || records.length > 0) && (
-        <PracticeStreak week={week} streak={streak} reduceMotion={preferences.reduceMotion} />
-      )}
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Copy variant="section" heading>This week</Copy>
-          <Tap onPress={() => router.navigate('/history')} style={styles.textLink}>
-            <Copy variant="button" color={colors.spruce}>History</Copy><Icon name="chevron" size={15} color={colors.spruce} />
+        <View accessible accessibilityRole="header" accessibilityLabel="Smash it. Game on."
+          style={{ alignItems: 'center', marginTop: compact ? 4 : 12 }}>
+          <Text allowFontScaling={false} style={headline}>SMASH IT</Text>
+          <Text allowFontScaling={false} style={[headline, { transform: [{ scaleX: 1.05 }] }]}>GAME ON</Text>
+        </View>
+        <View pointerEvents="none" style={{ position: 'absolute', top: top + (compact ? 43 : 62) + size * 0.19, right: '6%' }}>
+          <Svg width={size * 0.17} height={size * 0.19} viewBox="0 0 68 76" aria-hidden>
+            <Path d="M14 44 23 4 30 9 37 5 42 13 51 12 52 21 61 23 59 31 65 36 28 56Z" fill="#FFFBEA" stroke="#221A12" strokeWidth="1.4" />
+            <Path d="M17 43 30 9M20 45 42 13M23 48 52 21M26 51 59 31M16 35Q29 37 36 51" stroke="#8D806A" fill="none" strokeWidth="1.6" />
+            <Path d="M14 42 28 54 22 61Q16 68 9 62Q2 56 8 49Z" fill="white" stroke="#241B12" strokeWidth="1.5" />
+            <Path d="M11 46 25 58" stroke="#271E18" strokeWidth="4" />
+            <Path d="M1 65Q14 81 37 63" fill="none" stroke="white" strokeWidth="2.5" />
+          </Svg>
+        </View>
+        <Image source={players} contentFit="contain" accessibilityLabel="Two badminton players with rackets over their shoulders"
+          style={{ position: 'absolute', width: size * 1.08, height: size * 1.62, top: top + (compact ? 47 : 68) + size * 0.37 }} />
+        <View style={[styles.actions, { gap: compact ? 6 : 12 }]}>
+          {loaded && (!storageError || records.length > 0) && available > 335 && (
+            <PracticeStreak week={week} streak={streak} reduceMotion={preferences.reduceMotion} />
+          )}
+          <Tap accessibilityLabel="Start practice" onPress={() => router.push('/practice')} style={styles.start}>
+            {Platform.OS === 'ios' && isLiquidGlassAvailable() ? (
+              <GlassView pointerEvents="none" glassEffectStyle="regular" colorScheme={isDark ? 'light' : 'dark'}
+                style={[StyleSheet.absoluteFill, styles.glass]} />
+            ) : <NavigationBlur />}
+            <LinearGradient pointerEvents="none" style={StyleSheet.absoluteFill}
+              locations={[0, 0.18, 0.78, 1]}
+              colors={isDark
+                ? ['#F5FFCFDD', '#DFFF69AC', '#C8F442BF', '#EDFF91A6']
+                : ['#FFFFFF45', '#201E0CA8', '#100F04BD', '#37340B91']} />
+            <View style={[styles.badge, { backgroundColor: isDark ? black : '#FFDA23' }]}>
+              <Image aria-hidden source={require("@/assets/images/feather-shuttle.png")} style={styles.shuttle} contentFit="contain" />
+            </View>
+            <Text maxFontSizeMultiplier={1.25} style={[styles.startText, { color: isDark ? black : '#FFEA42' }]}>START PRACTICE</Text>
+            <Icon name="arrow" color={isDark ? black : '#FFEA42'} size={25} />
           </Tap>
         </View>
-        {loaded ? (
-          <Panel>
-            <View style={styles.goalRow}>
-              <Copy variant="card">{thisWeek} of {preferences.goal} sessions</Copy>
-              <Copy variant="small" color={colors.muted}>Weekly goal</Copy>
-            </View>
-            <View style={styles.goalTrack} accessibilityRole="progressbar" accessibilityLabel="Weekly practice goal" accessibilityValue={{ min: 0, max: preferences.goal, now: Math.min(thisWeek, preferences.goal) }}>
-              {Array.from({ length: preferences.goal }, (_, index) => <View key={index} style={[styles.goalSegment, index < thisWeek && styles.goalDone]} />)}
-            </View>
-            {storageError && <Copy variant="small" color={colors.error}>Device storage is unavailable.</Copy>}
-            {!mostRecent && <Copy variant="small" color={colors.muted}>Your first completed practice will appear here.</Copy>}
-          </Panel>
-        ) : <Panel><Copy color={colors.muted}>Loading activity…</Copy></Panel>}
-        {mostRecent && <SessionCard record={mostRecent} onPress={() => router.push({ pathname: '/history', params: { session: mostRecent.id } })} />}
       </View>
-      <Tap style={styles.training} onPress={() => router.navigate('/training-hub')}>
-        <View style={styles.trainingIcon}><Icon name="training" size={22} /></View>
-        <View style={styles.trainingCopy}><Copy variant="card">Training hub</Copy><Copy variant="small" color={colors.muted}>Split-step timing and recovery to base</Copy></View>
-        <Icon name="chevron" size={17} />
-      </Tap>
-    </Page>
+    </View>
   );
 }
 
-const useStyles = createThemeStyles((colors) => StyleSheet.create({
-  masthead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
-  brand: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9 },
-  brandIcon: { width: 40, height: 40, borderRadius: 11 },
-  wordmark: { fontWeight: '800', letterSpacing: -1 },
-  hero: { minHeight: 323, position: 'relative', overflow: 'hidden', padding: 16, borderRadius: 24, backgroundColor: colors.live, justifyContent: 'space-between', gap: 65 },
-  heroCopy: { gap: 8, marginTop: 7, marginLeft: 3 },
-  section: { gap: 8 },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
-  textLink: { flexDirection: 'row', gap: 4, alignItems: 'center', paddingHorizontal: 5, borderRadius: 10 },
-  goalRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
-  goalTrack: { flexDirection: 'row', gap: 4 },
-  goalSegment: { flex: 1, height: 5, backgroundColor: colors.line, borderRadius: 4 },
-  goalDone: { backgroundColor: colors.brand },
-  training: { flexDirection: 'row', alignItems: 'center', gap: 11, borderRadius: 14, backgroundColor: colors.selected, padding: 12 },
-  trainingCopy: { flex: 1 },
-  trainingIcon: { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.paper },
-}));
+const styles = StyleSheet.create({
+  screen: { flex: 1, overflow: 'hidden' },
+  floor: { position: 'absolute', bottom: 0, width: '100%', height: '36%' },
+  frame: { flex: 1, width: '100%', maxWidth: layout.max, alignSelf: 'center', alignItems: 'center', overflow: 'hidden' },
+  header: { width: '100%', paddingHorizontal: 16, alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
+  tools: { flexDirection: 'row', borderRadius: 28, padding: 2, boxShadow: '0px 3px 12px #00000021' },
+  glow: { backgroundColor: '#FFFFFF3D' },
+  icon: { width: 48, alignItems: 'center', borderRadius: 24 },
+  brand: { fontSize: 35, fontWeight: '900', letterSpacing: -2 },
+  actions: { position: 'relative', marginTop: 'auto', width: '100%', paddingHorizontal: 14 },
+  glass: { borderRadius: 36 },
+  start: {
+    flexDirection: 'row', gap: 6, alignItems: 'center', borderRadius: 36, padding: 5, paddingRight: 16,
+    overflow: 'hidden', borderWidth: 1, borderColor: '#FFFFFFB8', boxShadow: '0px 4px 12px #0C1C0529',
+  },
+  shuttle: { width: 30, height: 30 },
+  badge: { width: 44, height: 44, borderRadius: 22, justifyContent: 'center', alignItems: 'center' },
+  startText: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '900' },
+});

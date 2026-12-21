@@ -29,7 +29,7 @@ function Choice({ label, detail, selected, onPress, image }: {
       <View style={styles.choiceImage}>{image}</View>
       <View style={styles.choiceCopy}><Copy variant="card">{label}</Copy><Copy variant="small" color={colors.muted}>{detail}</Copy></View>
       <View style={[styles.check, selected && styles.checkSelected]}>
-        {selected && <Icon name="check" size={15} />}
+        {selected && <Icon name="check" size={15} color={colors.onAccent} />}
       </View>
     </Tap>
   );

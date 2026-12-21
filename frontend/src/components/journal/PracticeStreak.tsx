@@ -3,6 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import type { getPracticeActivity } from '@/features/practice/activity';
+import { NavigationBlur } from './NavigationBlur';
 import { Copy, Panel } from './Primitives';
 import { useColors, createThemeStyles } from './tokens';
 
@@ -64,7 +65,7 @@ export function PracticeStreak({ week, streak, reduceMotion }: Props) {
 
   return (
     <Panel style={styles.card}>
-      <Copy variant="card" heading>Practice streak</Copy>
+      <NavigationBlur />
       <View style={styles.row}>
         <View style={styles.week}>
           {week.map((day) => (
@@ -92,12 +93,13 @@ export function PracticeStreak({ week, streak, reduceMotion }: Props) {
 }
 
 const useStyles = createThemeStyles((colors) => StyleSheet.create({
-  card: { backgroundColor: colors.streakCard, borderColor: colors.streakLine, paddingHorizontal: 12, paddingVertical: 13, gap: 9 },
+  card: { backgroundColor: colors.streakCard, borderColor: '#FFFFFFAA',
+    paddingHorizontal: 10, paddingVertical: 10, overflow: 'hidden', borderRadius: 22 },
   row: { flexDirection: 'row', alignItems: 'stretch', gap: 8 },
   week: { flex: 1, flexDirection: 'row', gap: 2 },
   day: { flex: 1, alignItems: 'center', gap: 4 },
   weekday: { fontSize: 11, lineHeight: 15, letterSpacing: 0, textAlign: 'center' },
-  marker: { width: '100%', maxWidth: 38, height: 31, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.paper },
+  marker: { width: '100%', maxWidth: 38, height: 31, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: '#FFFFFF40', borderWidth: 1, borderColor: 'transparent' },
   lit: { backgroundColor: colors.streakSurface, borderColor: colors.streakLine },
   today: { borderColor: colors.focus },
   dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.quiet },

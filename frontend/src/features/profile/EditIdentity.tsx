@@ -3,6 +3,7 @@ import { StyleSheet, TextInput, View } from 'react-native';
 import { Button, Chips, Copy, Tap } from '@/components/journal/Primitives';
 import { useColors, createThemeStyles, type } from '@/components/journal/tokens';
 import { avatars, experiences, hands, validName, type Identity } from './identity';
+import { CharacterPicker } from './CharacterPicker';
 import { PassportSheet, ProfileAvatar } from './PassportVisuals';
 
 export function EditIdentity({ identity, close, save, error }: {
@@ -30,7 +31,8 @@ export function EditIdentity({ identity, close, save, error }: {
       <Copy variant="small" color={valid ? colors.muted : colors.error}>
         {valid ? 'Optional · up to 32 characters' : 'Use up to 32 characters on one line.'}
       </Copy>
-      <Copy variant="button">Avatar</Copy>
+      <CharacterPicker character={draft.character} onChange={(character) => setDraft((current) => ({ ...current, character }))} />
+      <Copy variant="button">Avatar badge</Copy>
       <View style={styles.avatars}>
         {avatars.map((avatar) => (
           <Tap key={avatar} accessibilityLabel={`Avatar: ${avatar}`} selected={draft.avatar === avatar} style={[styles.choice, draft.avatar === avatar && styles.choiceSelected]}

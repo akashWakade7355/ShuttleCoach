@@ -1,10 +1,10 @@
+import { ComicCover } from '@/components/journal/ComicCover';
 import { type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import { Copy, Tap } from '@/components/journal/Primitives';
+import { CourtBackground, Copy, Tap } from '@/components/journal/Primitives';
 import { Icon } from '@/components/journal/Icon';
 import { useColors, createThemeStyles } from '@/components/journal/tokens';
 import { clockText, practiceName, type SessionRecord } from '../practice/model';
@@ -16,8 +16,7 @@ export function JournalCanvas({ children, withTabs = false }: { children: ReactN
   return (
     <SafeAreaView edges={withTabs ? ['top'] : ['top', 'bottom']} style={styles.canvas}>
       <StatusBar style={colors.isDark ? 'light' : 'dark'} />
-      <LinearGradient pointerEvents="none" colors={colors.isDark ? [colors.selected, colors.canvas, colors.canvas] : ['#D4F0E3', '#EEF9F6', '#F5FAF7']}
-        start={{ x: 1, y: 0 }} end={{ x: 0.28, y: 0.78 }} style={StyleSheet.absoluteFill} />
+      <CourtBackground />
       {children}
     </SafeAreaView>
   );
@@ -29,15 +28,7 @@ export function GlassSurface({ children, style }: { children: ReactNode; style?:
 }
 
 export function JourneyHeader() {
-  const colors = useColors();
-  const styles = useStyles();
-  return (
-    <View style={styles.header}>
-      <Copy variant="label" color={colors.spruce} style={styles.eyebrow}>YOUR COURT JOURNAL</Copy>
-      <Copy variant="hero" heading>Your Journey.</Copy>
-      <Copy color={colors.muted}>Every session. Every step. Every day.</Copy>
-    </View>
-  );
+  return <ComicCover />;
 }
 
 export function CourtThumbnail() {
@@ -91,11 +82,10 @@ export const journalLayout = StyleSheet.create({
 
 const useStyles = createThemeStyles((colors) => StyleSheet.create({
   canvas: { flex: 1, backgroundColor: colors.canvas },
-  header: { gap: 8, paddingTop: 6, paddingBottom: 6 },
-  eyebrow: { letterSpacing: 2.6 },
+
   glass: { borderRadius: 22, borderColor: colors.isDark ? colors.line : 'rgba(255,255,255,0.95)', borderWidth: 1, backgroundColor: colors.isDark ? colors.paper : 'rgba(255,255,255,0.72)', padding: 14 },
-  thumbnail: { backgroundColor: colors.isDark ? colors.paper : '#DCF0E6', borderRadius: 11, width: 44, height: 50, alignItems: 'center', justifyContent: 'center' },
-  session: { flexDirection: 'row', alignItems: 'center', borderRadius: 17, backgroundColor: colors.isDark ? colors.paper : 'rgba(255,255,255,0.78)',
+  thumbnail: { backgroundColor: colors.selected, borderRadius: 11, width: 44, height: 50, alignItems: 'center', justifyContent: 'center' },
+  session: { borderWidth: 1.5, borderColor: colors.isDark ? '#79649C' : '#211737', flexDirection: 'row', alignItems: 'center', borderRadius: 17, backgroundColor: colors.isDark ? colors.paper : 'rgba(255,255,255,0.78)',
     paddingHorizontal: 10, paddingVertical: 9, gap: 9 },
   sessionText: { flex: 1, gap: 1 },
   number: { fontVariant: ['tabular-nums'] },

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108" role="img" aria-labelledby="title">
+  <title id="title">Reppop two-beat logo reveal</title>
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      .reply { animation: reply 160ms cubic-bezier(.2,.8,.3,1) both; }
+      @keyframes reply {
+        0%, 25% { opacity: 0; transform: translate(-3px, 3px); }
+        100% { opacity: 1; transform: translate(0, 0); }
+      }
+    }
+  </style>
+  <path fill="#102E32" d="M0 0H108V108H0Z"/>
+  <circle cx="39" cy="61" r="14" fill="#CBF458"/>
+  <circle class="reply" cx="70" cy="44" r="10" fill="#CBF458"/>
+</svg>

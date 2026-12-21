@@ -1,7 +1,10 @@
 export const avatars = ['Shuttle', 'Racket', 'Court', 'Initials'] as const;
 export const hands = ['Right-handed', 'Left-handed', 'Either hand'] as const;
 export const experiences = ['Complete beginner', 'Beginner', 'Intermediate', 'Advanced'] as const;
+export const characters = ['Duo', 'Ace', 'Ember', 'Neon', 'Ronin', 'Peach', 'Tempo', 'Blaze', 'Luna', 'Volt', 'Sage', 'Dash', 'Goku', 'Naruto', 'Asta'] as const;
+export type Character = typeof characters[number];
 export type Identity = {
+  character?: Character;
   name: string;
   avatar: typeof avatars[number];
   hand?: typeof hands[number];
@@ -33,7 +36,11 @@ export function decodePassport(raw: string | null): Passport {
       (saved.seen !== null && (!Array.isArray(saved.seen) || saved.seen.some((id) => typeof id !== 'string')))) {
     throw new Error('Unrecognised athlete passport');
   }
-  return { schema: 1, identity: saved.identity, seen: saved.seen };
+  const identity = saved.identity;
+  if (identity.character !== undefined && !characters.includes(identity.character)) {
+    delete identity.character;
+  }
+  return { schema: 1, identity, seen: saved.seen };
 }
 
 export function discoverAwards(seen: string[] | null, earned: readonly string[]) {

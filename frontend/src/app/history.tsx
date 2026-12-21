@@ -46,8 +46,11 @@ export default function HistoryScreen() {
         )}
         {loaded && !storageError && !records.length && (
           <GlassSurface style={styles.message}>
-            <Copy variant="section" heading>Your journey starts here.</Copy>
-            <Copy color={colors.muted}>Start a shadow practice to log your first session and see it here.</Copy>
+            <View style={journalLayout.row}>
+              <Copy variant="title" style={{ flex: 1 }} heading>First rally?</Copy>
+              <View style={styles.stamp}><Icon name="shuttle" size={38} color={colors.ink} /></View>
+            </View>
+            <Copy color={colors.muted}>Start a shadow practice. Your session time, timed reps and training days will show up here.</Copy>
             <Button label="Start practice" icon="arrow" onPress={() => router.push('/practice')} />
           </GlassSurface>
         )}
@@ -150,11 +153,12 @@ function JournalOverview({ reduced: preferenceReduced }: { reduced: boolean }) {
 function Metric({ icon, label, value }: { icon: IconName; label: string; value: string }) {
   const colors = useColors();
   const styles = useStyles();
+  const tint = icon === 'practice' ? '#FFE06C' : icon === 'training' ? '#C4ADFF' : icon === 'shuttle' ? '#FFB184' : '#A6E8FF';
   return (
-    <GlassSurface style={styles.metric}>
-      <Icon name={icon} size={17} color={colors.spruce} />
-      <Copy variant="label" color={colors.muted} style={styles.metricLabel}>{label.toUpperCase()}</Copy>
-      <Copy variant="section" style={styles.metricValue}>{value}</Copy>
+    <GlassSurface style={[styles.metric, { backgroundColor: colors.isDark ? '#1E1929' : tint, borderColor: colors.isDark ? tint : '#171124' }]}>
+      <Icon name={icon} size={19} color={colors.isDark ? tint : colors.ink} />
+      <Copy variant="label" color={colors.ink} style={styles.metricLabel}>{label.toUpperCase()}</Copy>
+      <Copy variant="section" color={colors.isDark ? tint : colors.ink} style={styles.metricValue}>{value}</Copy>
     </GlassSurface>
   );
 }
@@ -174,7 +178,7 @@ function Observation({ stats, previous }: { stats: ReturnType<typeof overview>['
       <Copy variant="card" color={colors.onDark}>
         {stats.days ? `${dayText}. ${sessionText} logged.` : `${sessionText} logged.`}
       </Copy>
-      <Copy variant="small" color={colors.liveMuted}>
+      <Copy variant="small" color="#F6EDFF">
         {change > 0 ? `${change} more ${change === 1 ? 'session' : 'sessions'} than the previous period.`
           : stats.completed > 0
             ? `${stats.completed} ${stats.completed === 1 ? 'session' : 'sessions'} reached the end of the plan.`
@@ -202,12 +206,13 @@ const useStyles = createThemeStyles((colors) => StyleSheet.create({
   periodArrow: { minWidth: 48, alignItems: 'center', borderRadius: 12, transform: [{ rotate: '180deg' }] },
   next: { transform: [{ rotate: '0deg' }] },
   dateLabel: { flexShrink: 1, textAlign: 'center', paddingVertical: 8 },
-  message: { gap: 11 },
+  stamp: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', backgroundColor: '#5927BF', borderWidth: 2, borderColor: colors.ink, transform: [{ rotate: '-14deg' }] },
+  message: { gap: 11, padding: 20, backgroundColor: colors.paper, borderColor: colors.isDark ? '#957AD5' : '#171124', borderWidth: 2, boxShadow: '3px 4px 0px #171124' },
   metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  metric: { width: '48%', flexGrow: 1, minHeight: 94, gap: 4, justifyContent: 'space-between' },
+  metric: { borderWidth: 1.8, borderRadius: 16, width: '48%', flexGrow: 1, minHeight: 94, gap: 4, justifyContent: 'space-between' },
   metricLabel: { letterSpacing: 0.65 },
   metricValue: { fontSize: 27, lineHeight: 32, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  observation: { padding: 15, borderRadius: 20, backgroundColor: colors.live, gap: 5 },
+  observation: { padding: 15, borderRadius: 20, borderWidth: 2, borderColor: colors.isDark ? colors.line : colors.ink, backgroundColor: '#46209D', gap: 5 },
   observationLabel: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 10, paddingHorizontal: 5 },
   skeletonChart: { height: 180 },

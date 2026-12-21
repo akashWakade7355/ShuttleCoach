@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { avatarInitials, decodePassport, discoverAwards, emptyPassport, normalizeName, validName } from '../src/features/profile/identity.ts';
+import { characters, avatarInitials, decodePassport, discoverAwards, emptyPassport, normalizeName, validName } from '../src/features/profile/identity.ts';
 import { achievementKey, getAchievements, hasTimedPractice } from '../src/features/profile/achievements.ts';
 import { sortRecords, summarize } from '../src/features/history/calendar.ts';
 
@@ -57,4 +57,13 @@ test('existing awards are backfilled silently and subsequent versioned unlocks a
   assert.deepEqual(after, { seen: [a, b], newIds: [b] });
   assert.deepEqual(discoverAwards(after.seen, []), { seen: [a, b], newIds: [] });
   assert.deepEqual(discoverAwards(after.seen, [a, b]), { seen: [a, b], newIds: [] });
+});
+
+test('card portraits survive reload and unknown choices fall back without losing the profile', () => {
+  const load = (character) => decodePassport(JSON.stringify({
+    ...emptyPassport, identity: { name: 'Sam', avatar: 'Court', character },
+  })).identity;
+  for (const character of characters) assert.equal(load(character).character, character);
+  assert.deepEqual(load('retired'), load(undefined));
+  assert.equal(load('retired').name, 'Sam');
 });

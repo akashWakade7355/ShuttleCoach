@@ -11,7 +11,6 @@ type Overview = ReturnType<typeof overview>;
 export function PeriodSelector({ period, onChange, reduced }: {
   period: Period; onChange: (period: Period) => void; reduced: boolean;
 }) {
-  const colors = useColors();
   const styles = useStyles();
   const [width, setWidth] = useState(0);
   const index = periods.indexOf(period);
@@ -34,7 +33,7 @@ export function PeriodSelector({ period, onChange, reduced }: {
       {periods.map((value) => (
         <Tap key={value} selected={value === period} onPress={() => onChange(value)}
           style={[styles.segmentButton, !segment && value === period && styles.segmentFallback]}>
-          <Copy variant={value === period ? 'button' : 'small'} color={value === period ? colors.ink : colors.muted}
+          <Copy variant={value === period ? 'button' : 'small'} color={value === period ? '#171221' : '#FFFDF5'}
             style={styles.center}>{value}</Copy>
         </Tap>
       ))}
@@ -102,7 +101,7 @@ export function ActivityChart({ period, data, epoch, reduced, selected, onSelect
                 <View style={styles.track} aria-hidden>
                   {hasDuration && <Animated.View style={[styles.fill, {
                     height: `${seconds / highest * 100}%`,
-                    backgroundColor: seconds === highest ? colors.spruce : '#91C9AF',
+                    backgroundColor: seconds === highest ? (colors.isDark ? colors.accent : '#5721C8') : (colors.isDark ? '#AF8AFF' : '#FF793B'),
                     transform: [{ scaleY: progress }],
                   }]} />}
                 </View>
@@ -142,12 +141,12 @@ export function ActivityChart({ period, data, epoch, reduced, selected, onSelect
 }
 
 const useStyles = createThemeStyles((colors) => StyleSheet.create({
-  segment: { flexDirection: 'row', padding: 4, borderRadius: 18, backgroundColor: colors.isDark ? colors.paper : '#D9EEE6' },
-  indicator: { position: 'absolute', top: 4, bottom: 4, left: 4, backgroundColor: colors.paper, borderRadius: 14,
+  segment: { flexDirection: 'row', padding: 4, borderRadius: 18, backgroundColor: '#24163F' },
+  indicator: { position: 'absolute', top: 4, bottom: 4, left: 4, backgroundColor: colors.accent, borderRadius: 14,
     boxShadow: '0px 2px 6px rgba(7, 50, 57, 0.10)' },
-  segmentFallback: { backgroundColor: colors.paper },
+  segmentFallback: { backgroundColor: colors.accent },
   segmentButton: { flex: 1, alignItems: 'center', borderRadius: 14, paddingVertical: 3, minWidth: 0 },
-  chart: { gap: 10, boxShadow: '0px 5px 18px rgba(7, 50, 57, 0.05)' },
+  chart: { gap: 10, backgroundColor: colors.paper, borderWidth: 2, borderColor: colors.isDark ? '#A98BE9' : '#171124', boxShadow: '3px 4px 0px #171124' },
   chartHeader: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 4 },
   chartTitle: { flexShrink: 1 },
   chartDescription: { marginTop: -8 },
@@ -156,11 +155,11 @@ const useStyles = createThemeStyles((colors) => StyleSheet.create({
   bars: { flexGrow: 1, alignItems: 'stretch' },
   bar: { flexGrow: 1, flexBasis: 0, alignItems: 'center', justifyContent: 'space-between', gap: 7,
     paddingTop: 5, paddingBottom: 5, borderRadius: 14 },
-  selectedBar: { backgroundColor: colors.isDark ? colors.paper : '#DEEFE7', borderColor: '#8BC3AD' },
-  track: { width: '74%', maxWidth: 40, height: 104, borderRadius: 22, backgroundColor: colors.isDark ? colors.paper : '#E1ECE7',
+  selectedBar: { backgroundColor: colors.selected, borderColor: '#889C39' },
+  track: { width: '74%', maxWidth: 40, height: 104, borderRadius: 10, backgroundColor: colors.isDark ? '#39304D' : '#EDE5FF',
     justifyContent: 'flex-end', overflow: 'hidden' },
-  fill: { width: '100%', borderRadius: 22, transformOrigin: 'bottom' },
+  fill: { width: '100%', borderRadius: 9, transformOrigin: 'bottom' },
   center: { textAlign: 'center' },
-  selection: { padding: 10, borderRadius: 12, backgroundColor: colors.isDark ? colors.paper : '#E6F4EB', gap: 2 },
+  selection: { padding: 10, borderRadius: 12, backgroundColor: colors.selected, gap: 2 },
   open: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 6, alignSelf: 'flex-start', borderRadius: 9 },
 }));

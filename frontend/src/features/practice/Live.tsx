@@ -57,13 +57,13 @@ export function Live({ session, muted, onMute, onPause, onStopRequest, onStop, c
     <>
       <Page dark footer={
         <View style={styles.controls}>
-          {(!ready || session.paused) && <Button label={session.paused ? 'Resume' : 'Pause'} icon={session.paused ? 'play' : 'pause'} onPress={onPause} style={styles.flex} />}
+          {(!ready || session.paused) && <Button dark label={session.paused ? 'Resume' : 'Pause'} icon={session.paused ? 'play' : 'pause'} onPress={onPause} style={styles.flex} />}
           <Button label={ready ? 'Cancel countdown' : 'Stop'} icon={ready ? undefined : 'stop'} onPress={ready ? onStop : onStopRequest} secondary dark style={styles.flex} />
         </View>
       }>
         <View style={styles.top}>
           <View style={styles.phase}>
-            <Copy variant="label" color={colors.liveMuted}>{ready ? 'PREPARATION' : `REPETITION ${session.rep} OF ${session.plan.reps}`}</Copy>
+            <Copy variant="label" color={colors.liveMuted}>{ready ? (session.plan.quick?.name.toUpperCase() ?? 'PREPARATION') : `REPETITION ${session.rep} OF ${session.plan.reps}`}</Copy>
             <View accessibilityLiveRegion="polite"><Copy variant="button" color={accent}>{phase}</Copy></View>
           </View>
           <IconButton dark label={muted ? 'Enable session audio' : 'Mute session audio'} icon={muted ? 'muted' : 'sound'} onPress={onMute} />

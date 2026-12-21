@@ -101,21 +101,17 @@ export function WelcomeCourtGame({
   }, []);
 
   // Expose stopGame to parent
-  useEffect(() => {
-    if (gameRef) {
-      (gameRef as React.MutableRefObject<WelcomeCourtGameRef | null>).current = {
-        stopGame: () => {
-          gameStateRef.current = 'stopped';
-          setGameState('stopped');
-          if (animFrameId.current) {
-            cancelAnimationFrame(animFrameId.current);
-            animFrameId.current = null;
-          }
-        },
-        getScore: () => scoreRef.current,
-      };
-    }
-  }, [gameRef]);
+  React.useImperativeHandle(gameRef, () => ({
+    stopGame: () => {
+      gameStateRef.current = 'stopped';
+      setGameState('stopped');
+      if (animFrameId.current) {
+        cancelAnimationFrame(animFrameId.current);
+        animFrameId.current = null;
+      }
+    },
+    getScore: () => scoreRef.current,
+  }), []);
 
   // Handle court layout measurement
   const handleCourtLayout = (e: LayoutChangeEvent) => {
@@ -146,21 +142,7 @@ export function WelcomeCourtGame({
   }, []);
 
   // One-thumb drag PanResponder covering the court
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderGrant: (evt) => {
-        updateRacketPosition(evt.nativeEvent.locationX);
-      },
-      onPanResponderMove: (evt) => {
-        updateRacketPosition(evt.nativeEvent.locationX);
-      },
-      onPanResponderRelease: () => {
-        // Player lifted thumb: racket stays in place, game continues
-      },
-    })
-  ).current;
+  const panResponder = useRacketPanResponder(updateRacketPosition);
 
   // 60FPS Game Loop
   useEffect(() => {
@@ -401,6 +383,24 @@ export function WelcomeCourtGame({
         )}
       </View>
     </View>
+  );
+}
+
+function useRacketPanResponder(updateRacketPosition: (x: number) => void) {
+  return React.useMemo(() =>
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: (evt) => {
+        updateRacketPosition(evt.nativeEvent.locationX);
+      },
+      onPanResponderMove: (evt) => {
+        updateRacketPosition(evt.nativeEvent.locationX);
+      },
+      onPanResponderRelease: () => {
+        // Player lifted thumb: racket stays in place, game continues
+      },
+    }), [updateRacketPosition]
   );
 }
 
